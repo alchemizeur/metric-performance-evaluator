@@ -1,0 +1,24 @@
+- name: Black Friday sale
+  kind: black_friday
+  start: 2023-11-24
+  end: 2023-12-01
+- name: New Year resolutions
+  kind: new_year
+  start: 2024-01-01
+  end: 2024-01-14
+- name: Black Friday sale
+  kind: black_friday
+  start: 2024-11-29
+  end: 2024-12-06
+- name: New Year resolutions
+  kind: new_year
+  start: 2025-01-01
+  end: 2025-01-14
+- name: Black Friday sale
+  kind: black_friday
+  start: 2025-11-28
+  end: 2025-12-05
+- name: New Year resolutions
+  kind: new_year
+  start: 2026-01-01
+  end: 2026-01-14

@@ -278,7 +278,6 @@ const ON = { "Mixed": "#190019", "No data": "#190019" };
 const MARK = { "Needs attention": "▼▼", "Suboptimal": "▼", "Healthy": "●", "Optimal": "▲", "Exceeding": "▲▲", "Mixed": "◆", "No data": "∅" };
 
 
-const FUNNEL = [["visitors", "Visitors"], ["product_view_rate", "Viewed a product"], ["add_to_cart_rate", "Added to cart"], ["checkout_start_rate", "Began checkout"], ["shipping_rate", "Shipping entered"], ["payment_rate", "Payment entered"], ["purchase_rate", "Purchased"]];
 const SHOWN = { day: 182, week: 52, month: 24 }, FIRST = 60, DAY = 864e5, OPS = { "*": "×", "+": "+", "-": "−" };
 let R, grain = "day", at, picked = "net_revenue", filter = null, view = "home";
 const PARTS = {};
@@ -429,7 +428,7 @@ function chat() {
   window.scorecard = { context, metric: dossier, investigate, connect(fn) { bot = fn; mark(); } };
   btn.onclick = () => { openChat(); if (!document.getElementById("chatlog").children.length) say("Ask about the current period or any metric. An interpreter / assistant can be attached with scorecard.connect(); until then, replies come from fixed rules over the numbers on this page."); document.getElementById("chatq").focus(); };
   document.getElementById("chatx").onclick = () => { box.hidden = true; btn.hidden = false; };
-  document.getElementById("chattry").innerHTML = ["How is the business doing?", "What should I investigate?", "Conversion rate"].map(x => `<button>${x}</button>`).join("");
+  document.getElementById("chattry").innerHTML = ["How is the business doing?", "What should I investigate?", R.metrics[0].label].map(x => `<button>${x}</button>`).join("");
   document.querySelectorAll("#chattry button").forEach(b => b.onclick = () => ask(b.textContent));
   document.getElementById("chatform").onsubmit = e => { e.preventDefault(); const f = document.getElementById("chatq"), q = f.value.trim(); if (q) { f.value = ""; ask(q); } };
 }
@@ -507,7 +506,9 @@ function grid() {
 }
 
 function funnel() {
-  let now = cell("visitors").value, base = cell("visitors").expected, before = null;
+  const FUNNEL = R.settings.funnel || [];
+  if (!FUNNEL.length) return "";
+  let now = cell(FUNNEL[0][0]).value, base = cell(FUNNEL[0][0]).expected, before = null;
   const top = Math.max(now || 0, base || 0) || 1;
   const rows = FUNNEL.map(([id, name], k) => {
     const c = cell(id);
@@ -626,8 +627,9 @@ function definition(m) {
   const rows = [["name", m.id], ["label", m.label], ["description", m.description], ["type", TYPES[m.tree][0]], ["unit", m.unit], ["calculation", formula(m)], ["relationship", relation],
     ["parent", m.parent ? m.parent + (m.beside ? " (shown beside, not in its formula)" : "") : "none (top of its tree)"],
     ["target direction", m.ideal_direction === "up" ? "higher is better" : m.ideal_direction === "down" ? "lower is better" : "none"],
-    ["dimensions", m.segments === false ? "none" : "channel, device, new vs returning"],
+    ["dimensions", m.segments === false ? "none" : Object.values(R.settings.dimensions || {}).join(", ").toLowerCase() || "none"],
     ["scoring scale", m.unit === "money" || m.unit === "count" ? "logarithmic" : "linear"],
+    ...(m.kind === "stock" ? [["scored on", `change from the previous ${grain} (a running total)`]] : []),
     ["baseline", base], ["center and spread", (st.center === "median" ? "median + MAD" : "mean + SD") + (st.detrend ? ", trend removed" : "") + (st.spike_rule ? ", outliers beyond 3 SD excluded" : "")]];
   return `<table class="defn">${rows.map(([k, v]) => `<tr><td>${k}</td><td>${v}</td></tr>`).join("")}</table>`;
 }
@@ -661,7 +663,7 @@ function detailPage() {
     if (want !== grain + picked + at || view !== "detail") return;
     const names = Object.keys(data);
     if (!names.length) return;
-    const groups = { channel: "Channel", device: "Device", visitor: "New or returning" };
+    const groups = R.settings.dimensions || {};
     document.getElementById("splits").innerHTML = Object.entries(groups).map(([key, title]) => { const rows = names.filter(n => n.startsWith(key + ":")); return rows.length ? `<h4>${title}</h4><table><tr><th></th><th>value</th><th>expected</th><th>score</th><th></th></tr>${rows.map(n => { const r = data[n]; return `<tr><td>${n.split(":")[1].replace(/_/g, " ")}</td><td class="num">${fmt(r.value[i], m.unit)}</td><td class="num">${fmt(r.expected[i], m.unit)}</td><td class="num">${sd(r.z[i])}</td><td>${pill(R.statuses[r.status[i]])}</td></tr>`; }).join("")}</table>` : ""; }).join("");
     document.getElementById("splitbox").hidden = false;
     const worst = names.map(n => [n, data[n].z[i]]).filter(x => x[1] != null).sort((a, b) => Math.abs(b[1]) - Math.abs(a[1]))[0];

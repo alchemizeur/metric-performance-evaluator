@@ -41,7 +41,9 @@ def build(name, out=ROOT / "out", full=False):
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser()
-    parser.add_argument("--dataset", default="store")
+    parser.add_argument("--dataset")
     parser.add_argument("--full", action="store_true")
     args = parser.parse_args()
-    build(args.dataset, full=args.full)
+    found = sorted(p.parent.name for p in (ROOT / "datasets").glob("*/__init__.py"))
+    for name in [args.dataset] if args.dataset else ["store"] + [n for n in found if n != "store"]:
+        build(name, full=args.full)

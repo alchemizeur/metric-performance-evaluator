@@ -13,10 +13,10 @@ HERE = Path(__file__).parent
 DESCRIPTION = "Synthetic mid-size home goods retailer. Simulated from a fixed seed, with labeled events for validation."
 
 
-def load(cfg=None, seed=None):
+def load(cfg=None, seed=None, here=HERE, name="store", description=DESCRIPTION):
     data = simulate(cfg or (Config(seed=seed) if seed is not None else Config()))
-    defs = yaml.safe_load((HERE / "metrics.yml").read_text())
-    settings = yaml.safe_load((HERE / "settings.yml").read_text())
+    defs = yaml.safe_load((here / "metrics.yml").read_text())
+    settings = yaml.safe_load((here / "settings.yml").read_text())
     tables, errors = {}, []
     for grain in ("day", "week", "month"):
         f, medians, periods = facts.build(data, grain)
@@ -41,9 +41,9 @@ def load(cfg=None, seed=None):
     people["home_channel"] = np.array(CHANNELS)[people["home_channel"]]
     people["main_device"] = np.array(DEVICES)[people["main_device"]]
     return dict(
-        name="store", description=DESCRIPTION, has_answer_key=True, metrics=defs, segments=facts.SEGMENTS,
+        name=name, description=description, has_answer_key=True, metrics=defs, segments=facts.SEGMENTS,
         settings=settings,
-        groups=yaml.safe_load((HERE / "groups.yml").read_text()),
+        groups=yaml.safe_load((here / "groups.yml").read_text()),
         tables=tables, identity_errors=errors, labels=data["labels"], known_events=pd.DataFrame(data["known_events"]),
         dates=data["dates"], missing=data["missing"], truth=data["truth"],
         raw=dict(

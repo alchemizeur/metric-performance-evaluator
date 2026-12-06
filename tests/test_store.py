@@ -211,6 +211,17 @@ class Definitions(unittest.TestCase):
             for other in [m.get("parent")] + m.get("children", []):
                 self.assertTrue(other is None or other in ids, (m["id"], other))
 
+    def test_a_zero_count_with_an_undefined_average_still_adds_up(self):
+        defs = [dict(id="gross", op="*", children=["orders", "aov"]), dict(id="orders"), dict(id="aov")]
+        periods = pd.DataFrame(dict(present=[1, 1]))
+        nan = np.nan
+        fine = dict(gross=(None, None, np.array([[0.0], [10.0]])), orders=(None, None, np.array([[0.0], [2.0]])), aov=(None, None, np.array([[nan], [5.0]])))
+        broken = dict(gross=(None, None, np.array([[3.0]])), orders=(None, None, np.array([[0.0]])), aov=(None, None, np.array([[nan]])))
+        zeroed = dict(gross=(None, None, np.array([[0.0]])), orders=(None, None, np.array([[2.0]])), aov=(None, None, np.array([[nan]])))
+        self.assertEqual(metrics.identity_errors(defs, fine, periods, ["all"]), [])
+        self.assertEqual(metrics.identity_errors(defs, broken, periods.iloc[:1], ["all"]), [("gross", "missing")])
+        self.assertEqual(metrics.identity_errors(defs, zeroed, periods.iloc[:1], ["all"]), [("gross", "missing")])
+
     def test_every_metric_belongs_to_a_listed_group(self):
         groups = [g["id"] for g in DATA["groups"]]
         self.assertEqual(len(groups), len(set(groups)))

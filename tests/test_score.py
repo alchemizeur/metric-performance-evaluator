@@ -16,8 +16,8 @@ def table(series, grain="day", start="2024-01-01"):
     return pd.concat(frames, ignore_index=True)
 
 
-def defs(*names, unit="rate", ideal_direction="up"):
-    return [dict(id=name, unit=unit, ideal_direction=ideal_direction) for name in names]
+def defs(*names, unit="rate", ideal_direction="up", kind=None):
+    return [dict(id=name, unit=unit, ideal_direction=ideal_direction, kind=kind) for name in names]
 
 
 def one(series, grain="day", unit="rate", ideal_direction="up", known=None, **settings):
@@ -93,6 +93,27 @@ class Cards(unittest.TestCase):
     def test_bands_bracket_the_expected_value(self):
         last = one(noise(200), unit="money").iloc[-1]
         self.assertTrue(last["lo3"] < last["lo2"] < last["expected"] < last["hi2"] < last["hi3"])
+
+
+class Stocks(unittest.TestCase):
+    def series(self):
+        rng = np.random.default_rng(3)
+        change = np.r_[np.full(300, 40.0), np.zeros(120)] + rng.normal(0, 4, 420)
+        return 20000 + np.cumsum(change)
+
+    def scored(self, kind):
+        return score(table({"m": self.series()}), defs("m", unit="count", kind=kind), "day").set_index("period")
+
+    def test_a_stalled_total_flags_for_months_when_scored_as_a_level(self):
+        z = self.scored(None)["z"].values
+        self.assertGreater((np.abs(z[330:]) > 3).mean(), 0.9)
+
+    def test_a_stalled_total_flags_the_stall_then_settles_when_scored_as_a_stock(self):
+        scored = self.scored("stock")
+        z = scored["z"].values
+        self.assertTrue((np.abs(z[300:310]) > 3).any())
+        self.assertLess((np.abs(z[360:]) > 3).mean(), 0.05)
+        self.assertLess(abs(scored["expected"].values[-1] / scored["value"].values[-1] - 1), 0.01)
 
 
 class History(unittest.TestCase):

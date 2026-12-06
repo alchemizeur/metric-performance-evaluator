@@ -57,7 +57,7 @@ def identity_errors(metrics, computed, periods, segments, rtol=1e-9):
         parent = computed[m["id"]][2][live]
         if m.get("sum_of"):
             cols = [i for i, s in enumerate(segments) if s.startswith(m["sum_of"] + ":")]
-            pairs = [(parent[:, 0], parent[:, cols].sum(1))]
+            pairs = [(parent[:, 0], parent[:, cols].sum(1), False)]
         elif m.get("op"):
             kids = [computed[c][2][live] for c in m["children"]]
             if m["op"] == "*":
@@ -66,12 +66,14 @@ def identity_errors(metrics, computed, periods, segments, rtol=1e-9):
                 rebuilt = np.sum(kids, axis=0)
             else:
                 rebuilt = kids[0] - np.sum(kids[1:], axis=0)
-            pairs = [(parent, rebuilt)]
+            pairs = [(parent, rebuilt, np.any(np.array(kids) == 0, axis=0))]
         else:
             continue
-        for left, right in pairs:
+        for left, right, zero_child in pairs:
             ok = np.isfinite(left) & np.isfinite(right)
-            if not ok[..., 0].all() if left.ndim > 1 else not ok.all():
+            undefined = ~np.isfinite(right) & (~np.isfinite(left) | ((left == 0) & zero_child))
+            fine = ok | undefined
+            if not fine[..., 0].all() if left.ndim > 1 else not fine.all():
                 errors.append((m["id"], "missing"))
             gap = np.abs(left[ok] - right[ok]) / np.maximum(np.abs(left[ok]), 1e-12)
             if gap.size and gap.max() > rtol:

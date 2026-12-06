@@ -10,21 +10,26 @@ The Metric Performance Evaluator answers it at a glance: daily, weekly and month
 - An optional "Ask the data" panel answers questions from fixed rules, or from an LLM interpreter / assistant you attach.
 - The Metric Performance Evaluator checks both performance and data quality metrics, so a broken tracking tag shows up before anyone chases a drop that isn't real.
 
-The backend data is a simulated online store: a home goods retailer with 400 products and 4,000 to 6,000 visitors a day, three years of traffic, orders and refunds, growing about 1.5% a month, with weekly and seasonal rhythms, sales, Black Friday and Christmas, plus twelve kinds of planted changes as an answer key. On five held-out seeds, fewer than 1% of quiet days, weeks or months were wrongly flagged beyond ±3 SD (0.43% daily, 0.76% weekly, 0.22% monthly).
+The backend data is three simulated businesses, each with planted changes as an answer key, and the Dataset dropdown switches between them:
 
+- **Store:** a home goods retailer with 400 products and 4,000 to 6,000 visitors a day, three years of traffic, orders and refunds, growing about 1.5% a month, with weekly and seasonal rhythms, sales, Black Friday and Christmas, plus twelve kinds of planted changes.
+- **Tiny shop:** the same simulator at about 100 visitors and 3 orders a day, to test how the scoring holds up on small, noisy numbers.
+- **Subscription app:** about 3,000 site visitors a day, a 14-day free trial, then a monthly or annual plan. It has its own metric tree, groups, splits and funnel, and seven planted changes.
 
-| view | quiet cards outside ±3 SD | quiet-score SD | meets the bar |
-|---|---|---|---|
-| Daily | 0.43% | 1.02 | yes |
-| Weekly | 0.76% | 1.07 | yes |
-| Monthly | 0.22% | 0.92 | yes |
+On five held-out seeds, every dataset kept quiet periods under 1% beyond ±3 SD in every view:
+
+| dataset | daily | weekly | monthly | meets the bar |
+|---|---|---|---|---|
+| Store | 0.43% · SD 1.02 | 0.76% · SD 1.07 | 0.22% · SD 0.92 | yes |
+| Tiny shop | 0.71% · SD 1.05 | 0.53% · SD 1.03 | 0.33% · SD 1.01 | yes |
+| Subscription app | 0.39% · SD 1.00 | 0.57% · SD 1.04 | 0.39% · SD 1.08 | yes |
+
 > Results on five seeds that no decision was made on (101 to 105), last 18 months. The bar: under 1% of quiet cards outside ±3 SD, and a quiet-score SD between 0.9 and 1.1.
 
 
-The result, therefore is a _scorecard of scorecards_ a glance w
-`scorecard.py` reproduces these and writes the full tables for every version of the model.
+The result, therefore, is a _scorecard of scorecards_: an assessment of the holistic health of a business, at a glance.
 
-</details>
+`scorecard.py --dataset <name>` reproduces these and writes the full tables for every version of the model.
 
 ![The scorecard](docs/scorecard.png)
 
@@ -72,7 +77,7 @@ The result, therefore is a _scorecard of scorecards_ a glance w
 
    </details>
 
-   The cards are also grouped by type: Revenue drivers, Engagement and Data quality. These are only this dataset's groupings. Replace them with whatever components you find yourself thinking about metrics in, like revenue metrics, engagement metrics or subsets of users. Each metric's group is its `tree` in the semantic layer, and each group's name, icon and colors are set in the dataset's `groups.yml`.
+   The cards are also grouped by type: the store's are Revenue drivers, Engagement and Data quality, and the app's are Subscriptions, Growth, Engagement and Data quality. These are only these datasets' groupings. Replace them with whatever components you find yourself thinking about metrics in, like revenue metrics, engagement metrics or subsets of users. Each metric's group is its `tree` in the semantic layer, and each group's name, icon and colors are set in the dataset's `groups.yml`.
 
    ![Metric cards, one showing its definition](docs/metric-cards.png)
 
@@ -94,7 +99,7 @@ If you don't know what a semantic layer is, I highly recommend [The missing piec
 
 Without one, every dashboard, notebook and analyst ends up with their own version of "conversion rate," and the numbers quietly drift apart. A scorecard built on top of that would be scoring the disagreements. With one, each metric is defined once, so the card, the hover definition, the metric page, the tree math and any attached agent all read the same definition. Change it in one place, and everything follows.
 
-In this project, that one place is `datasets/store/metrics.yml`. Here is one entry:
+In this project, each dataset has that one place: the store's is `datasets/store/metrics.yml`. Here is one entry:
 
 ```yaml
 - id: shipping_rate
@@ -113,13 +118,14 @@ In this project, that one place is `datasets/store/metrics.yml`. Here is one ent
 | `id`, `label` | The metric's key and display name. | Everything. |
 | `description` | One plain sentence. | The hover definition and the metric page. |
 | `num`, `den` | The counts it is calculated from: `num ÷ den`, or just `num` for a count. `median` instead names a list whose middle value is taken. | The metric tables. |
-| `unit` | money, count, rate, ratio or seconds. | Number formatting; money and counts are scored on a log scale. |
+| `unit` | money, count, rate, ratio, seconds, or net (a count that can go negative). | Number formatting; money and counts are scored on a log scale. |
 | `ideal_direction` | Which direction is better for the business: up, down or none. | Whether a move counts as optimal or suboptimal. |
 | `tree` | The group it belongs to, from `groups.yml`. | The type filters and card icons. |
 | `parent`, `children`, `op` | Where it sits in the tree, and how its children rebuild it (`*` multiply, `-` subtract). | The breadcrumb, related metrics, the investigate rule, and a test that every tree adds up exactly. |
 | `sum_of` | A dimension whose segments add up to it. | The same test. |
 | `beside` | Sits under its parent without being one of the children that rebuild it. | The definition panel. |
-| `segments: false` | Not split by channel, device or new vs returning. | The metric tables and the definition panel. |
+| `kind: stock` | A running total, like active subscribers or MRR: today's value is yesterday's plus what changed. | Scoring: it's scored on its change from the previous period, not its level. |
+| `segments: false` | Not split by the dataset's dimensions (for the store: channel, device, new or returning). | The metric tables and the definition panel. |
 
 ## Metric Scoring Methodology
 
@@ -129,6 +135,7 @@ Each metric's latest complete period is compared with its own recent history: si
 - **The score** is the distance from expected in standard deviations. Inside ±2 is on track. Between 2 and 3 is approaching optimal or suboptimal. Beyond 3 is exceeding or needs attention. For a metric where lower is better, the sides swap.
 - **One-off spikes** are scored and then left out of later baselines. A move that lasts becomes the new level.
 - **Known events** such as sales are scored but kept out of baselines.
+- **Running totals** (`kind: stock`) are scored on their change from the previous period. A lasting change in growth gets flagged when it happens and then becomes the new normal, instead of flagging for months because the total never returns to the old trend.
 
 Each dataset's `settings.yml` chooses the version of the model its cards use.
 
@@ -140,12 +147,13 @@ The bands also allow for the fact that the center and spread are estimated from 
 - A status means "unusual for this metric", not "bad for the business".
 - Which side counts as better comes from each metric's `ideal_direction` field in the semantic layer: up, down or none. Set it wrong and the metric's statuses flip. A bounce rate marked `ideal_direction: up` would read as Exceeding while it climbs.
 - One low day can be an ordinary low day or the start of a problem. Only the following periods tell which, so each card shows its streak, and the weekly and monthly views show whether a move persists.
-- Slow declines are recognized late or not at all in the daily view (see Results at the top).
+- Slow declines are recognized late or not at all in the daily view: a slow 30-day slide was caught on 1 of 5 held-out seeds in the store and 0 of 5 in the app.
 - Filling a gap in proportion slightly overstates distinct counts like visitors, because some visitors come back across days. At a 1-day or 3-day limit the effect is small, and the period is labeled as estimated.
+- Metrics that are 0 or the same small number most days, common at low volume, have a spread of exactly 0 around their median, so they read Steady or Changed instead of getting a score. The tiny shop shows this.
 
 ## Initiate and Build
 
-There's no data in the repo. `build.py` generates the simulated store and scores it. The simulation runs from a fixed seed, so every build produces the same data and the same numbers. Tested on Python 3.11.
+There's no data in the repo. `build.py` generates all three simulated datasets and scores them. The simulation runs from a fixed seed, so every build produces the same data and the same numbers. Tested on Python 3.11.
 
 ```
 git clone https://github.com/alchemizeur/metric-performance-evaluator.git
@@ -157,7 +165,7 @@ python3 -m http.server 8769
 
 The build takes about a minute and writes everything to `out/`, which stays out of git. Then open `http://127.0.0.1:8769/page/`.
 
-To run the tests, and to reproduce the results at the top:
+To run the tests, and to reproduce the store's results at the top (add `--dataset tiny_shop` or `--dataset app` for the others):
 
 ```
 .venv/bin/python -m pytest
@@ -181,14 +189,16 @@ To run the tests, and to reproduce the results at the top:
 | `datasets/store/known_events.yml` | A table of dates expected to be unusual: each event's name, kind, start and end. |
 | `datasets/store/generate.py` | The seeded simulation and the planted changes. |
 | `datasets/store/facts.py`, `events.py` | Counts per period and segment; the clickstream export. |
-| `build.py`, `scorecard.py` | The two commands. |
+| `datasets/tiny_shop/` | The store's simulator at small volume, with its own semantic layer and settings. |
+| `datasets/app/` | A subscription app: its own simulator, semantic layer, groups and settings. |
+| `build.py`, `scorecard.py` | The two commands. `build.py` builds every dataset; `--dataset <name>` builds one. |
 | `preview/` | A plain chart page of a dataset's raw numbers. |
-| `tests/` | The data, the model and the overall state. |
+| `tests/` | The data, the model, the overall state, and checks every dataset must pass. |
 | `out/` | Everything generated, including `datasets.json`, the list the Dataset dropdown reads. Not in git. |
 
 ## Adding a Dataset
 
-Make `datasets/<name>/` with an `__init__.py` whose `load(seed=None)` returns the same keys as the store's, plus its own `metrics.yml`, `groups.yml`, `settings.yml` and `known_events.yml`. Then run `build.py --dataset <name>`. The build adds it to `out/datasets.json`, and it appears in the page's Dataset dropdown. A link can open one directly with `?dataset=<name>`.
+Make `datasets/<name>/` with an `__init__.py` whose `load(seed=None)` returns the same keys as the store's, plus its own `metrics.yml`, `groups.yml` and `settings.yml` (`settings.yml` also names the funnel steps and the dimensions the metric pages split by). There are two examples to copy: `tiny_shop` reuses the store's simulator with different dials, and `app` brings its own. Then run `build.py --dataset <name>`. `tests/test_datasets.py` checks every dataset: its tree adds up, its groups, funnel and dimensions point at real metrics, and its answer key names real metrics. The build adds it to `out/datasets.json`, and it appears in the page's Dataset dropdown. A link can open one directly with `?dataset=<name>`.
 
 ## Attaching an Interpreter / Assistant
 
@@ -200,7 +210,7 @@ scorecard.connect(async (question, context) => "answer text");
 
 `context` is the current view: dataset, as-of date, grain, period, overall state, and every metric's description, value, expected value, score, status and streak. `scorecard.context()` returns the same object.
 
-Every metric page also has an **Assign an agent to investigate** button. It sends the attached agent the question plus that metric's full file: everything in `context`, and the metric's definition, its summary, its history with the ±2 and ±3 SD bands, its parent and components, and every split by channel, device and new or returning visitors. `scorecard.metric(id)` returns the same file, and `scorecard.investigate(id)` presses the button.
+Every metric page also has an **Assign an agent to investigate** button. It sends the attached agent the question plus that metric's full file: everything in `context`, and the metric's definition, its summary, its history with the ±2 and ±3 SD bands, its parent and components, and every split by the dataset's dimensions. `scorecard.metric(id)` returns the same file, and `scorecard.investigate(id)` presses the button.
 
 With no agent attached, the button falls back to a rule-based investigation: the summary, which segments and components are outside ±2 SD, and how many recent periods were too.
 
@@ -212,7 +222,7 @@ All data is simulated from a fixed seed. Event names follow the public GA4 names
 
 This first version runs on simulated data on purpose: with planted changes, every status can be checked against an answer key. The next proof is real data. Google's GA4 sample of the Google Merchandise Store is free in BigQuery, though at about three months it suits the daily view more than six-month baselines.
 
-The design is meant to travel. `metrics.yml` holds the same kind of definitions as [dbt](https://www.getdbt.com)'s semantic layer ([MetricFlow](https://docs.getdbt.com/docs/build/about-metricflow)) or [Cube](https://cube.dev), so a team could point this at the layer they already have, and dbt runs fully locally with [DuckDB](https://duckdb.org). From there, I'd like to add more example stores to the Dataset dropdown, run rules so slow declines are caught sooner, and a daily digest that sends the summary and "investigate first" picks to email or Slack each morning.
+The design is meant to travel. `metrics.yml` holds the same kind of definitions as [dbt](https://www.getdbt.com)'s semantic layer ([MetricFlow](https://docs.getdbt.com/docs/build/about-metricflow)) or [Cube](https://cube.dev), so a team could point this at the layer they already have, and dbt runs fully locally with [DuckDB](https://duckdb.org). From there, I'd like to add more example businesses to the Dataset dropdown, run rules so slow declines are caught sooner, and a daily digest that sends the summary and "investigate first" picks to email or Slack each morning.
 
 Optionally, rates could get bands that account for each period's sample size, so small segments flag less often. Like the calibration in [Metric Scoring Methodology](#metric-scoring-methodology), that matters more on real data than on the simulation.
 

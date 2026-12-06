@@ -1,0 +1,176 @@
+- id: mrr
+  label: "Monthly recurring revenue"
+  description: "Average daily subscribers in the period times average revenue per subscriber, as a monthly amount."
+  unit: money
+  ideal_direction: up
+  kind: stock
+  tree: subscriptions
+  num: mrr_days
+  den: days
+  op: "*"
+  children: [active_subscribers, arpu]
+- id: active_subscribers
+  label: "Active subscribers"
+  description: "Average number of paying subscribers per day in the period."
+  unit: count
+  ideal_direction: up
+  kind: stock
+  tree: subscriptions
+  parent: mrr
+  num: subscriber_days
+  den: days
+- id: arpu
+  label: "Revenue per subscriber"
+  description: "Average monthly price paid per active subscriber."
+  unit: money
+  ideal_direction: up
+  kind: stock
+  tree: subscriptions
+  parent: mrr
+  num: mrr_days
+  den: subscriber_days
+- id: churn_rate
+  label: "Daily churn rate"
+  description: "Share of active subscribers who cancel on a given day, averaged over the period."
+  unit: rate
+  ideal_direction: down
+  tree: subscriptions
+  parent: active_subscribers
+  num: churned
+  den: subscriber_days
+  beside: true
+- id: net_new_subscribers
+  label: "Net new subscribers"
+  description: "New paying subscribers minus subscribers who cancelled. Can be negative."
+  unit: net
+  ideal_direction: up
+  tree: subscriptions
+  num: net_new
+  op: "-"
+  children: [new_subscribers, churned_subscribers]
+- id: new_subscribers
+  label: "New subscribers"
+  description: "Trials that became paying subscribers in the period."
+  unit: count
+  ideal_direction: up
+  tree: subscriptions
+  parent: net_new_subscribers
+  num: new
+  op: "*"
+  children: [trials_ending, trial_conversion_rate]
+- id: trials_ending
+  label: "Trials ending"
+  description: "Free trials that reached the end of their 14 days in the period."
+  unit: count
+  ideal_direction: up
+  tree: subscriptions
+  parent: new_subscribers
+  num: trials_end
+- id: trial_conversion_rate
+  label: "Trial conversion rate"
+  description: "Share of trials ending in the period that became paying subscribers."
+  unit: rate
+  ideal_direction: up
+  tree: subscriptions
+  parent: new_subscribers
+  num: new
+  den: trials_end
+- id: annual_share
+  label: "Annual plan share"
+  description: "Share of new subscribers who chose the annual plan."
+  unit: rate
+  ideal_direction: none
+  tree: subscriptions
+  parent: new_subscribers
+  num: new_annual
+  den: new
+  beside: true
+  segments: false
+- id: churned_subscribers
+  label: "Cancelled subscribers"
+  description: "Paying subscribers who cancelled in the period."
+  unit: count
+  ideal_direction: down
+  tree: subscriptions
+  parent: net_new_subscribers
+  num: churned
+- id: signups
+  label: "Trial signups"
+  description: "Site visitors who started a free trial."
+  unit: count
+  ideal_direction: up
+  tree: growth
+  num: signups
+  op: "*"
+  children: [visitors, signup_rate]
+- id: visitors
+  label: "Site visitors"
+  description: "Distinct visitors to the site in the period."
+  unit: count
+  ideal_direction: up
+  tree: growth
+  parent: signups
+  num: visitors
+  sum_of: channel
+- id: signup_rate
+  label: "Signup rate"
+  description: "Share of site visitors who started a free trial."
+  unit: rate
+  ideal_direction: up
+  tree: growth
+  parent: signups
+  num: signups
+  den: visitors
+- id: daily_active_users
+  label: "Daily active users"
+  description: "Average number of subscribers who opened the app each day in the period."
+  unit: count
+  ideal_direction: up
+  kind: stock
+  tree: engagement
+  num: dau_days
+  den: days
+- id: active_share
+  label: "Active share"
+  description: "Share of active subscribers who opened the app on a given day."
+  unit: rate
+  ideal_direction: up
+  tree: engagement
+  parent: daily_active_users
+  num: dau_days
+  den: subscriber_days
+  beside: true
+- id: sessions_per_active_user
+  label: "Sessions per active user"
+  description: "App sessions per daily active user."
+  unit: ratio
+  ideal_direction: up
+  tree: engagement
+  parent: daily_active_users
+  num: sessions
+  den: dau_days
+  beside: true
+- id: events_per_session
+  label: "Events per session"
+  description: "Tracked app events per session. A sudden change usually means a tracking change, not a behavior change."
+  unit: ratio
+  ideal_direction: none
+  tree: instrument
+  num: events
+  den: sessions
+- id: duplicate_payments
+  label: "Duplicate payments"
+  description: "Payments recorded twice. Expected to be zero."
+  unit: count
+  ideal_direction: down
+  tree: instrument
+  num: duplicates
+  segments: false
+- id: accounts_minus_signups
+  label: "Accounts minus signups"
+  description: "Accounts created in the app minus trial signups tracked on the site. Expected to be zero."
+  unit: count
+  ideal_direction: none
+  tree: instrument
+  num: acct_gap
+  segments: false

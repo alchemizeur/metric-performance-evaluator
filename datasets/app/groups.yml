@@ -1,0 +1,20 @@
+- id: subscriptions
+  label: "Subscriptions"
+  icon: "$"
+  color: "#522B5B"
+  tint: "#E7D3F2"
+- id: growth
+  label: "Growth"
+  icon: "↗"
+  color: "#2A6B4F"
+  tint: "#D3EEDF"
+- id: engagement
+  label: "Engagement"
+  icon: "✦"
+  color: "#A0346B"
+  tint: "#FBD0E0"
+- id: instrument
+  label: "Data quality"
+  icon: database
+  color: "#2B3F8C"
+  tint: "#D5DDF7"

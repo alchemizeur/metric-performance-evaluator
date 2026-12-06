@@ -1,0 +1,15 @@
+- id: revenue
+  label: "Revenue drivers"
+  icon: "$"
+  color: "#522B5B"
+  tint: "#E7D3F2"
+- id: browsing
+  label: "Engagement"
+  icon: "✦"
+  color: "#A0346B"
+  tint: "#FBD0E0"
+- id: instrument
+  label: "Data quality"
+  icon: database
+  color: "#2B3F8C"
+  tint: "#D5DDF7"

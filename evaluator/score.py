@@ -113,6 +113,7 @@ def score(table, metrics, grain, known_events=None, settings=Settings()):
     T, S = raw.shape
     by_id = {m["id"]: m for m in metrics}
     unit = np.array([by_id[m]["unit"] for m, _ in columns])
+    stock = np.array([by_id[m].get("kind") == "stock" for m, _ in columns])
     good = np.array([by_id[m]["ideal_direction"] for m, _ in columns])
     event = event_names(periods, grain, known_events)
     in_event = np.array([e is not None for e in event])
@@ -137,6 +138,9 @@ def score(table, metrics, grain, known_events=None, settings=Settings()):
         for name, forward in FORWARD.items():
             y[:, unit == name] = forward(raw[:, unit == name])
         y[~np.isfinite(y)] = np.nan
+        before = pd.DataFrame(y).ffill().shift(1).to_numpy()
+        before[:, ~stock] = 0.0
+        y[:, stock] = y[:, stock] - before[:, stock]
         for i in range(T):
             window = i - step * np.arange(count, 0, -1)
             window = window[window >= 0]
@@ -187,9 +191,9 @@ def score(table, metrics, grain, known_events=None, settings=Settings()):
             part[scored[:, cols]] = np.array(names, object)[band_of(z[:, cols])[scored[:, cols]]]
             labels[:, cols] = part
         k2, k3 = band_width(2, dof) * scale, band_width(3, dof) * scale
-        bands = {name: back(expected + sign * k).ravel()
+        bands = {name: back(before + expected + sign * k).ravel()
                  for name, sign, k in (("lo3", -1, k3), ("lo2", -1, k2), ("hi2", 1, k2), ("hi3", 1, k3))}
-        centre = back(expected).ravel()
+        centre = back(before + expected).ravel()
 
     dates = periods.strftime("%Y-%m-%d").values
     since = np.where(level_at >= 0, dates[np.maximum(level_at, 0)], None)
