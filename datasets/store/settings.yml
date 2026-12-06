@@ -1,0 +1,4 @@
+center: median
+detrend: true
+day_baseline: weekday
+spike_rule: true

@@ -1,0 +1,79 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Store data preview</title>
+<style>
+  :root { --ink:#311C2F; --plum:#6B364C; --wine:#933A3E; --coral:#D26761; --gold:#F9B02C; --lav:#E9DCF5; --cream:#FFF7E6; }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--cream); color: var(--ink); font: 15px/1.45 Georgia, serif; }
+  header { padding: 24px 28px 8px; }
+  h1 { margin: 0 0 4px; font-size: 1.5rem; }
+  p { margin: 0; color: var(--plum); max-width: 70ch; }
+  .bar { display: flex; gap: 18px; align-items: center; flex-wrap: wrap; padding: 12px 28px; }
+  .bar button { font: inherit; padding: 6px 14px; border: 1.5px solid var(--plum); background: #fff; color: var(--plum); border-radius: 999px; cursor: pointer; }
+  .bar button.on { background: var(--plum); color: var(--cream); }
+  .key { display: flex; gap: 14px; font-size: .85rem; color: var(--plum); }
+  .key i { display: inline-block; width: 14px; height: 10px; margin-right: 5px; border-radius: 2px; }
+  main { display: grid; grid-template-columns: repeat(auto-fill, minmax(420px, 1fr)); gap: 16px; padding: 8px 28px 40px; }
+  figure { margin: 0; background: #fff; border: 1px solid #ead9c4; border-radius: 10px; padding: 12px 14px 8px; }
+  figcaption { display: flex; justify-content: space-between; font-weight: 700; margin-bottom: 4px; }
+  figcaption span { font-weight: 400; color: var(--plum); font-family: ui-monospace, Menlo, monospace; font-size: .85rem; }
+  svg { width: 100%; height: 150px; display: block; }
+  text { font: 10px ui-monospace, Menlo, monospace; fill: var(--plum); }
+  ul { margin: 0; padding: 0 28px 40px 46px; color: var(--plum); font-size: .9rem; }
+</style>
+</head>
+<body>
+<header>
+  <h1>Store data preview</h1>
+  <p>The raw dummy data from step 1, before any scoring. The cards, trees and statuses come in step 4.</p>
+</header>
+<div class="bar">
+  <div id="grain"></div>
+  <div class="key"><span><i style="background:#D26761"></i>planted anomaly</span><span><i style="background:#cdb7e6"></i>known event</span></div>
+</div>
+<main id="charts"></main>
+<ul id="planted"></ul>
+<script>
+const DATA = __DATA__;
+const W = 600, H = 150, L = 46, R = 6, T = 8, B = 18;
+const fmt = (v, unit) => v == null ? "no data" : unit === "rate" ? (v * 100).toFixed(1) + "%" : unit === "money" ? "$" + v.toLocaleString(undefined, {maximumFractionDigits: v < 1000 ? 2 : 0}) : v.toLocaleString(undefined, {maximumFractionDigits: 2});
+function draw(grain) {
+  const {periods, charts} = DATA.series[grain];
+  const days = grain === "day" ? 1 : grain === "week" ? 7 : 31;
+  const start = periods.map(p => Date.parse(p)), end = start.map(s => s + days * 864e5);
+  const x = i => L + (W - L - R) * i / Math.max(1, periods.length - 1);
+  const bands = (list, color) => list.map(e => {
+    const a = Date.parse(e.start), open = Date.parse(e.end) - a > 60 * 864e5, b = open ? a + 864e5 : Date.parse(e.end) + 864e5;
+    const first = end.findIndex(v => v > a);
+    let last = -1; start.forEach((v, i) => { if (v < b) last = i; });
+    if (first < 0 || last < first) return "";
+    return `<rect x="${x(first) - 1.5}" y="${T}" width="${Math.max(3, x(last) - x(first) + 3)}" height="${H - T - B}" fill="${color}" opacity=".55"><title>${e.type || e.name}: ${e.start}${open ? " onward" : " to " + e.end}</title></rect>`;
+  }).join("");
+  document.getElementById("charts").innerHTML = charts.map(c => {
+    const vals = c.values.filter(v => v != null);
+    const lo = Math.min(...vals), hi = Math.max(...vals), pad = (hi - lo || 1) * 0.06;
+    const y = v => T + (H - T - B) * (1 - (v - lo + pad) / (hi - lo + 2 * pad));
+    let d = "", pen = false;
+    c.values.forEach((v, i) => { if (v == null) { pen = false; return; } d += (pen ? "L" : "M") + x(i).toFixed(1) + " " + y(v).toFixed(1); pen = true; });
+    const years = periods.map((p, i) => [p, i]).filter(([p, i]) => i > 0 && p.slice(0, 4) !== periods[i - 1].slice(0, 4));
+    return `<figure><figcaption>${c.title}<span>latest ${fmt(c.values[c.values.length - 1], c.unit)}</span></figcaption>
+      <svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="none">
+        ${bands(DATA.known, "#cdb7e6")}${bands(DATA.planted, "#D26761")}
+        <path d="${d}" fill="none" stroke="#311C2F" stroke-width="1" vector-effect="non-scaling-stroke"/>
+        <text x="${L - 4}" y="${T + 8}" text-anchor="end">${fmt(hi, c.unit)}</text>
+        <text x="${L - 4}" y="${H - B}" text-anchor="end">${fmt(lo, c.unit)}</text>
+        ${years.map(([p, i]) => `<text x="${x(i)}" y="${H - 4}">${p.slice(0, 4)}</text>`).join("")}
+      </svg></figure>`;
+  }).join("");
+  document.querySelectorAll("#grain button").forEach(b => b.classList.toggle("on", b.dataset.g === grain));
+}
+document.getElementById("grain").innerHTML = ["day", "week", "month"].map(g => `<button data-g="${g}">${g[0].toUpperCase() + g.slice(1)}</button>`).join(" ");
+document.querySelectorAll("#grain button").forEach(b => b.onclick = () => draw(b.dataset.g));
+document.getElementById("planted").innerHTML = DATA.planted.map(p => `<li><b>${p.type.replace(/_/g, " ")}</b> · ${p.start}${p.end !== p.start ? " to " + p.end : ""} · ${p.metric} (${p.segment}) · ${p.size}</li>`).join("");
+draw("day");
+</script>
+</body>
+</html>

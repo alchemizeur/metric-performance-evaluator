@@ -1,0 +1,410 @@
+- id: net_revenue
+  label: "Net revenue"
+  unit: money
+  good: up
+  tree: revenue
+  num: net
+  op: "-"
+  children: [gross_revenue, discounts, refunds]
+  segments: false
+- id: gross_revenue
+  label: "Gross revenue"
+  unit: money
+  good: up
+  tree: revenue
+  parent: net_revenue
+  num: gross
+  op: "*"
+  children: [orders, average_order_value]
+- id: orders
+  label: "Orders"
+  unit: count
+  good: up
+  tree: revenue
+  parent: gross_revenue
+  num: orders
+  op: "*"
+  children: [visitors, conversion_rate, orders_per_buyer]
+- id: visitors
+  label: "Visitors"
+  unit: count
+  good: up
+  tree: revenue
+  parent: orders
+  num: visitors
+  sum_of: channel
+- id: conversion_rate
+  label: "Conversion rate"
+  unit: rate
+  good: up
+  tree: revenue
+  parent: orders
+  num: buyers
+  den: visitors
+  op: "*"
+  children: [product_view_rate, add_to_cart_rate, checkout_start_rate, checkout_completion_rate]
+- id: product_view_rate
+  label: "Product view rate"
+  unit: rate
+  good: up
+  tree: revenue
+  parent: conversion_rate
+  num: viewers
+  den: visitors
+- id: add_to_cart_rate
+  label: "Add-to-cart rate"
+  unit: rate
+  good: up
+  tree: revenue
+  parent: conversion_rate
+  num: carters
+  den: viewers
+- id: checkout_start_rate
+  label: "Checkout start rate"
+  unit: rate
+  good: up
+  tree: revenue
+  parent: conversion_rate
+  num: checkouts
+  den: carters
+- id: checkout_completion_rate
+  label: "Checkout completion rate"
+  unit: rate
+  good: up
+  tree: revenue
+  parent: conversion_rate
+  num: buyers
+  den: checkouts
+  op: "*"
+  children: [shipping_rate, payment_rate, purchase_rate]
+- id: shipping_rate
+  label: "Shipping rate"
+  unit: rate
+  good: up
+  tree: revenue
+  parent: checkout_completion_rate
+  num: shippers
+  den: checkouts
+- id: payment_rate
+  label: "Payment rate"
+  unit: rate
+  good: up
+  tree: revenue
+  parent: checkout_completion_rate
+  num: payers
+  den: shippers
+- id: purchase_rate
+  label: "Purchase rate"
+  unit: rate
+  good: up
+  tree: revenue
+  parent: checkout_completion_rate
+  num: buyers
+  den: payers
+- id: orders_per_buyer
+  label: "Orders per buyer"
+  unit: ratio
+  good: up
+  tree: revenue
+  parent: orders
+  num: orders
+  den: buyers
+- id: new_buyer_share
+  label: "New-buyer share"
+  unit: rate
+  good: none
+  tree: revenue
+  parent: orders
+  num: first_time_buyers
+  den: order_buyers
+  beside: true
+- id: average_order_value
+  label: "Average order value"
+  unit: money
+  good: up
+  tree: revenue
+  parent: gross_revenue
+  num: gross
+  den: orders
+  op: "*"
+  children: [items_per_order, average_item_price]
+- id: items_per_order
+  label: "Average items per order"
+  unit: ratio
+  good: up
+  tree: revenue
+  parent: average_order_value
+  num: units
+  den: orders
+- id: average_item_price
+  label: "Average item price"
+  unit: money
+  good: up
+  tree: revenue
+  parent: average_order_value
+  num: gross
+  den: units
+- id: median_order_value
+  label: "Median order value"
+  unit: money
+  good: up
+  tree: revenue
+  parent: average_order_value
+  median: order_value
+  beside: true
+- id: discounts
+  label: "Discounts"
+  unit: money
+  good: down
+  tree: revenue
+  parent: net_revenue
+  num: discount
+- id: discount_rate
+  label: "Discount rate"
+  unit: rate
+  good: down
+  tree: revenue
+  parent: discounts
+  num: discount
+  den: gross
+- id: promo_code_use_rate
+  label: "Promo code use rate"
+  unit: rate
+  good: none
+  tree: revenue
+  parent: discount_rate
+  num: promo_orders
+  den: orders
+- id: average_promo_discount
+  label: "Average discount per promo order"
+  unit: money
+  good: none
+  tree: revenue
+  parent: discount_rate
+  num: discount
+  den: promo_orders
+- id: promo_code_failure_rate
+  label: "Promo code failure rate"
+  unit: rate
+  good: down
+  tree: revenue
+  parent: discount_rate
+  num: promo_fails
+  den: promo_attempts
+- id: refunds
+  label: "Refunds issued"
+  unit: money
+  good: down
+  tree: revenue
+  parent: net_revenue
+  num: refunds
+  segments: false
+- id: refund_rate
+  label: "Refund rate (orders 30 days old)"
+  unit: rate
+  good: down
+  tree: revenue
+  parent: refunds
+  num: cohort_refunded
+  den: cohort_orders
+  segments: false
+- id: revenue_per_visitor
+  label: "Revenue per visitor"
+  unit: money
+  good: up
+  tree: revenue
+  num: gross
+  den: visitors
+  op: "*"
+  children: [conversion_rate, orders_per_buyer, average_order_value]
+- id: pages_viewed
+  label: "Pages viewed"
+  unit: count
+  good: up
+  tree: browsing
+  num: pages
+- id: pages_per_session
+  label: "Pages viewed per session"
+  unit: ratio
+  good: up
+  tree: browsing
+  parent: pages_viewed
+  num: pages
+  den: sessions
+- id: median_pages_per_session
+  label: "Median pages per session"
+  unit: ratio
+  good: up
+  tree: browsing
+  parent: pages_viewed
+  median: session_pages
+- id: pages_per_visitor
+  label: "Pages viewed per visitor"
+  unit: ratio
+  good: up
+  tree: browsing
+  parent: pages_viewed
+  num: pages
+  den: visitors
+- id: median_pages_per_visitor
+  label: "Median pages per visitor"
+  unit: ratio
+  good: up
+  tree: browsing
+  parent: pages_viewed
+  median: visitor_pages
+- id: items_per_visitor
+  label: "Items viewed per visitor"
+  unit: ratio
+  good: up
+  tree: browsing
+  num: items
+  den: visitors
+- id: median_items_per_visitor
+  label: "Median items viewed per visitor"
+  unit: ratio
+  good: up
+  tree: browsing
+  parent: items_per_visitor
+  median: visitor_items
+- id: items_per_viewer
+  label: "Items viewed per visitor who viewed any"
+  unit: ratio
+  good: up
+  tree: browsing
+  parent: items_per_visitor
+  num: items
+  den: viewers
+- id: sessions_per_visitor
+  label: "Sessions per visitor"
+  unit: ratio
+  good: up
+  tree: browsing
+  num: sessions
+  den: visitors
+- id: session_length
+  label: "Average session length"
+  unit: seconds
+  good: none
+  tree: browsing
+  num: seconds
+  den: sessions
+- id: median_session_length
+  label: "Median session length"
+  unit: seconds
+  good: none
+  tree: browsing
+  parent: session_length
+  median: session_seconds
+- id: email_landings
+  label: "Email landings"
+  unit: count
+  good: up
+  tree: browsing
+  num: email_visitors
+- id: email_landing_conversion_rate
+  label: "Email landing conversion rate"
+  unit: rate
+  good: up
+  tree: browsing
+  parent: email_landings
+  num: email_buyers
+  den: email_visitors
+- id: bounce_rate
+  label: "Bounce rate"
+  unit: rate
+  good: down
+  tree: browsing
+  num: bounces
+  den: visitors
+- id: search_use_rate
+  label: "Search use rate"
+  unit: rate
+  good: none
+  tree: browsing
+  num: searchers
+  den: visitors
+- id: search_to_view_rate
+  label: "Search to product view rate"
+  unit: rate
+  good: up
+  tree: browsing
+  parent: search_use_rate
+  num: search_viewers
+  den: searchers
+- id: zero_result_search_rate
+  label: "Searches with no results"
+  unit: rate
+  good: down
+  tree: browsing
+  parent: search_use_rate
+  num: zero_searches
+  den: searches
+- id: cart_removal_rate
+  label: "Cart removal rate"
+  unit: rate
+  good: down
+  tree: browsing
+  num: cart_removers
+  den: carters
+- id: abandoned_carts
+  label: "Abandoned carts"
+  unit: count
+  good: down
+  tree: browsing
+  num: abandoned_carts
+- id: cart_abandonment_rate
+  label: "Cart abandonment rate"
+  unit: rate
+  good: down
+  tree: browsing
+  parent: abandoned_carts
+  num: abandoned_carts
+  den: carters
+- id: checkout_abandonment_rate
+  label: "Checkout abandonment rate"
+  unit: rate
+  good: down
+  tree: browsing
+  num: abandoned_checkouts
+  den: checkouts
+- id: new_visitor_share
+  label: "New visitor share"
+  unit: rate
+  good: none
+  tree: browsing
+  num: new_visitors
+  den: visitors
+- id: events_per_visitor
+  label: "Events per visitor"
+  unit: ratio
+  good: none
+  tree: instrument
+  num: events
+  den: visitors
+- id: visitors_without_events
+  label: "Visitors with no events after session start"
+  unit: count
+  good: down
+  tree: instrument
+  num: silent_visitors
+- id: repeated_events
+  label: "Repeated events"
+  unit: count
+  good: down
+  tree: instrument
+  num: repeated_events
+  segments: false
+- id: purchases_missing_a_step
+  label: "Purchases missing an earlier funnel event"
+  unit: count
+  good: down
+  tree: instrument
+  num: broken_purchases
+- id: orders_minus_purchase_events
+  label: "Orders table minus purchase events"
+  unit: count
+  good: none
+  tree: instrument
+  num: order_event_gap
+  segments: false
