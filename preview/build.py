@@ -5,7 +5,7 @@ from pathlib import Path
 import pandas as pd
 import yaml
 
-ROOT = Path(__file__).parent
+ROOT = Path(__file__).parent.parent
 SHOW = [
     ("visitors", "all"), ("orders", "all"), ("gross_revenue", "all"), ("conversion_rate", "all"),
     ("product_view_rate", "all"), ("add_to_cart_rate", "all"), ("purchase_rate", "device:mobile"),
@@ -33,7 +33,7 @@ def main(name="store"):
         series=series,
         planted=pd.read_csv(folder / "anomaly_labels.csv").to_dict("records"),
         known=pd.read_csv(folder / "known_events.csv").to_dict("records"))
-    page = (ROOT / "preview.html").read_text().replace("__DATA__", json.dumps(data))
+    page = (ROOT / "preview" / "template.html").read_text().replace("__DATA__", json.dumps(data))
     (folder / "preview.html").write_text(page)
     print(folder / "preview.html")
 

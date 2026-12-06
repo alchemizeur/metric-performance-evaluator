@@ -1,5 +1,6 @@
 - id: net_revenue
   label: "Net revenue"
+  description: "Gross revenue minus discounts given and refunds issued in the period."
   unit: money
   good: up
   tree: revenue
@@ -9,6 +10,7 @@
   segments: false
 - id: gross_revenue
   label: "Gross revenue"
+  description: "Total value of orders placed, before discounts and refunds."
   unit: money
   good: up
   tree: revenue
@@ -18,6 +20,7 @@
   children: [orders, average_order_value]
 - id: orders
   label: "Orders"
+  description: "Number of orders placed."
   unit: count
   good: up
   tree: revenue
@@ -27,6 +30,7 @@
   children: [visitors, conversion_rate, orders_per_buyer]
 - id: visitors
   label: "Visitors"
+  description: "Number of distinct visitors active in the period."
   unit: count
   good: up
   tree: revenue
@@ -35,6 +39,7 @@
   sum_of: channel
 - id: conversion_rate
   label: "Conversion rate"
+  description: "Share of visitors who placed at least one order."
   unit: rate
   good: up
   tree: revenue
@@ -45,6 +50,7 @@
   children: [product_view_rate, add_to_cart_rate, checkout_start_rate, checkout_completion_rate]
 - id: product_view_rate
   label: "Product view rate"
+  description: "Share of visitors who viewed at least one product."
   unit: rate
   good: up
   tree: revenue
@@ -53,6 +59,7 @@
   den: visitors
 - id: add_to_cart_rate
   label: "Add-to-cart rate"
+  description: "Share of product viewers who added an item to their cart."
   unit: rate
   good: up
   tree: revenue
@@ -61,6 +68,7 @@
   den: viewers
 - id: checkout_start_rate
   label: "Checkout start rate"
+  description: "Share of visitors with a cart who started checkout."
   unit: rate
   good: up
   tree: revenue
@@ -69,6 +77,7 @@
   den: carters
 - id: checkout_completion_rate
   label: "Checkout completion rate"
+  description: "Share of visitors who started checkout and completed a purchase."
   unit: rate
   good: up
   tree: revenue
@@ -79,6 +88,7 @@
   children: [shipping_rate, payment_rate, purchase_rate]
 - id: shipping_rate
   label: "Shipping rate"
+  description: "Share of visitors who started checkout and entered shipping details."
   unit: rate
   good: up
   tree: revenue
@@ -87,6 +97,7 @@
   den: checkouts
 - id: payment_rate
   label: "Payment rate"
+  description: "Share of visitors who entered shipping details and then entered payment details."
   unit: rate
   good: up
   tree: revenue
@@ -95,6 +106,7 @@
   den: shippers
 - id: purchase_rate
   label: "Purchase rate"
+  description: "Share of visitors who entered payment details and completed the purchase."
   unit: rate
   good: up
   tree: revenue
@@ -103,6 +115,7 @@
   den: payers
 - id: orders_per_buyer
   label: "Orders per buyer"
+  description: "Orders placed per visitor who bought."
   unit: ratio
   good: up
   tree: revenue
@@ -111,6 +124,7 @@
   den: buyers
 - id: new_buyer_share
   label: "New-buyer share"
+  description: "Share of buyers whose order was their first."
   unit: rate
   good: none
   tree: revenue
@@ -120,6 +134,7 @@
   beside: true
 - id: average_order_value
   label: "Average order value"
+  description: "Gross revenue per order."
   unit: money
   good: up
   tree: revenue
@@ -130,6 +145,7 @@
   children: [items_per_order, average_item_price]
 - id: items_per_order
   label: "Average items per order"
+  description: "Units sold per order."
   unit: ratio
   good: up
   tree: revenue
@@ -138,6 +154,7 @@
   den: orders
 - id: average_item_price
   label: "Average item price"
+  description: "Gross revenue per unit sold."
   unit: money
   good: up
   tree: revenue
@@ -146,6 +163,7 @@
   den: units
 - id: median_order_value
   label: "Median order value"
+  description: "The middle order value: half of orders were larger and half were smaller."
   unit: money
   good: up
   tree: revenue
@@ -154,6 +172,7 @@
   beside: true
 - id: discounts
   label: "Discounts"
+  description: "Total discount value given on orders."
   unit: money
   good: down
   tree: revenue
@@ -161,6 +180,7 @@
   num: discount
 - id: discount_rate
   label: "Discount rate"
+  description: "Discounts as a share of gross revenue."
   unit: rate
   good: down
   tree: revenue
@@ -169,6 +189,7 @@
   den: gross
 - id: promo_code_use_rate
   label: "Promo code use rate"
+  description: "Share of orders placed with a promo code."
   unit: rate
   good: none
   tree: revenue
@@ -177,6 +198,7 @@
   den: orders
 - id: average_promo_discount
   label: "Average discount per promo order"
+  description: "Total discounts divided by the orders that used a promo code."
   unit: money
   good: none
   tree: revenue
@@ -185,6 +207,7 @@
   den: promo_orders
 - id: promo_code_failure_rate
   label: "Promo code failure rate"
+  description: "Share of promo code attempts that were rejected."
   unit: rate
   good: down
   tree: revenue
@@ -193,6 +216,7 @@
   den: promo_attempts
 - id: refunds
   label: "Refunds issued"
+  description: "Refund value issued in the period, whenever the original order was placed."
   unit: money
   good: down
   tree: revenue
@@ -201,6 +225,7 @@
   segments: false
 - id: refund_rate
   label: "Refund rate (orders 30 days old)"
+  description: "Of the orders placed 30 days before this period, the share refunded within 30 days."
   unit: rate
   good: down
   tree: revenue
@@ -210,6 +235,7 @@
   segments: false
 - id: revenue_per_visitor
   label: "Revenue per visitor"
+  description: "Gross revenue per visitor."
   unit: money
   good: up
   tree: revenue
@@ -219,12 +245,14 @@
   children: [conversion_rate, orders_per_buyer, average_order_value]
 - id: pages_viewed
   label: "Pages viewed"
+  description: "Total page views."
   unit: count
   good: up
   tree: browsing
   num: pages
 - id: pages_per_session
   label: "Pages viewed per session"
+  description: "Page views per session."
   unit: ratio
   good: up
   tree: browsing
@@ -233,6 +261,7 @@
   den: sessions
 - id: median_pages_per_session
   label: "Median pages per session"
+  description: "The middle session by page views: half of sessions viewed more pages and half fewer."
   unit: ratio
   good: up
   tree: browsing
@@ -240,6 +269,7 @@
   median: session_pages
 - id: pages_per_visitor
   label: "Pages viewed per visitor"
+  description: "Page views per visitor."
   unit: ratio
   good: up
   tree: browsing
@@ -248,6 +278,7 @@
   den: visitors
 - id: median_pages_per_visitor
   label: "Median pages per visitor"
+  description: "The middle visitor by page views: half of visitors viewed more pages and half fewer."
   unit: ratio
   good: up
   tree: browsing
@@ -255,6 +286,7 @@
   median: visitor_pages
 - id: items_per_visitor
   label: "Items viewed per visitor"
+  description: "Product views per visitor."
   unit: ratio
   good: up
   tree: browsing
@@ -262,6 +294,7 @@
   den: visitors
 - id: median_items_per_visitor
   label: "Median items viewed per visitor"
+  description: "The middle visitor by product views: half of visitors viewed more products and half fewer."
   unit: ratio
   good: up
   tree: browsing
@@ -269,6 +302,7 @@
   median: visitor_items
 - id: items_per_viewer
   label: "Items viewed per visitor who viewed any"
+  description: "Product views per visitor who viewed at least one product."
   unit: ratio
   good: up
   tree: browsing
@@ -277,6 +311,7 @@
   den: viewers
 - id: sessions_per_visitor
   label: "Sessions per visitor"
+  description: "Sessions per visitor."
   unit: ratio
   good: up
   tree: browsing
@@ -284,6 +319,7 @@
   den: visitors
 - id: session_length
   label: "Average session length"
+  description: "Average time spent per session."
   unit: seconds
   good: none
   tree: browsing
@@ -291,6 +327,7 @@
   den: sessions
 - id: median_session_length
   label: "Median session length"
+  description: "The middle session by time spent: half of sessions were longer and half shorter."
   unit: seconds
   good: none
   tree: browsing
@@ -298,12 +335,14 @@
   median: session_seconds
 - id: email_landings
   label: "Email landings"
+  description: "Number of visitors who arrived from email."
   unit: count
   good: up
   tree: browsing
   num: email_visitors
 - id: email_landing_conversion_rate
   label: "Email landing conversion rate"
+  description: "Share of visitors arriving from email who placed an order."
   unit: rate
   good: up
   tree: browsing
@@ -312,6 +351,7 @@
   den: email_visitors
 - id: bounce_rate
   label: "Bounce rate"
+  description: "Share of visitors who viewed a single page and did not search."
   unit: rate
   good: down
   tree: browsing
@@ -319,6 +359,7 @@
   den: visitors
 - id: search_use_rate
   label: "Search use rate"
+  description: "Share of visitors who used site search."
   unit: rate
   good: none
   tree: browsing
@@ -326,6 +367,7 @@
   den: visitors
 - id: search_to_view_rate
   label: "Search to product view rate"
+  description: "Share of visitors who searched and also viewed a product."
   unit: rate
   good: up
   tree: browsing
@@ -334,6 +376,7 @@
   den: searchers
 - id: zero_result_search_rate
   label: "Searches with no results"
+  description: "Share of searches that returned no results."
   unit: rate
   good: down
   tree: browsing
@@ -342,6 +385,7 @@
   den: searches
 - id: cart_removal_rate
   label: "Cart removal rate"
+  description: "Share of visitors with a cart who removed an item from it."
   unit: rate
   good: down
   tree: browsing
@@ -349,12 +393,14 @@
   den: carters
 - id: abandoned_carts
   label: "Abandoned carts"
+  description: "Number of visitors who added to cart and did not buy."
   unit: count
   good: down
   tree: browsing
   num: abandoned_carts
 - id: cart_abandonment_rate
   label: "Cart abandonment rate"
+  description: "Share of visitors with a cart who did not buy."
   unit: rate
   good: down
   tree: browsing
@@ -363,6 +409,7 @@
   den: carters
 - id: checkout_abandonment_rate
   label: "Checkout abandonment rate"
+  description: "Share of visitors who started checkout and did not buy."
   unit: rate
   good: down
   tree: browsing
@@ -370,6 +417,7 @@
   den: checkouts
 - id: new_visitor_share
   label: "New visitor share"
+  description: "Share of visitors who were new."
   unit: rate
   good: none
   tree: browsing
@@ -377,6 +425,7 @@
   den: visitors
 - id: events_per_visitor
   label: "Events per visitor"
+  description: "Tracked events per visitor."
   unit: ratio
   good: none
   tree: instrument
@@ -384,12 +433,14 @@
   den: visitors
 - id: visitors_without_events
   label: "Visitors with no events after session start"
+  description: "Number of visitors recorded with no page views. Expected to be zero."
   unit: count
   good: down
   tree: instrument
   num: silent_visitors
 - id: repeated_events
   label: "Repeated events"
+  description: "Number of tracked events recorded more than once. Expected to be zero."
   unit: count
   good: down
   tree: instrument
@@ -397,12 +448,14 @@
   segments: false
 - id: purchases_missing_a_step
   label: "Purchases missing an earlier funnel event"
+  description: "Number of purchases recorded without one of the earlier funnel events. Expected to be zero."
   unit: count
   good: down
   tree: instrument
   num: broken_purchases
 - id: orders_minus_purchase_events
   label: "Orders table minus purchase events"
+  description: "Orders in the order records minus purchase events tracked on the site. Expected to be zero."
   unit: count
   good: none
   tree: instrument

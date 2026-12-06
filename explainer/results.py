@@ -3,6 +3,7 @@ import json
 import numpy as np
 import pandas as pd
 
+from . import overview
 from .score import NAMES, Settings, score
 
 STATUSES = ["No data", "Not enough history", "Steady", "Changed"] + sorted({n for names in NAMES.values() for n in names})
@@ -44,11 +45,15 @@ def build(data, settings):
             at = starts[starts <= label["start"]]
             if len(at):
                 moments.append(dict(period=at[-1], label=label["type"].replace("_", " "), kind=label["kind"]))
-        grains[grain] = dict(periods=periods, series=series, moments=moments,
+        by_id = {m["id"]: m for m in data["metrics"]}
+        cards = [k for k, (_, segment) in enumerate(cols) if segment == "all"]
+        summary = overview.build(status[:, cards], STATUSES, [by_id[cols[k][0]]["good"] for k in cards],
+                                 [by_id[cols[k][0]]["tree"] for k in cards])
+        grains[grain] = dict(periods=periods, series=series, moments=moments, overview=summary,
                              events=scored["event"].values.reshape(T, S)[:, 0].tolist())
     main = dict(
         dataset=dict(name=data["name"], description=data["description"], has_answer_key=data["has_answer_key"]),
-        settings=settings, statuses=STATUSES, metrics=data["metrics"], grains=grains,
+        settings=settings, statuses=STATUSES, states=overview.STATES, metrics=data["metrics"], grains=grains,
         known_events=json.loads(pd.DataFrame(data["known_events"]).astype(str).to_json(orient="records")),
         planted=data["labels"].to_dict("records"))
     return main, parts

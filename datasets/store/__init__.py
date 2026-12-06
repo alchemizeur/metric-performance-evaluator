@@ -10,7 +10,7 @@ from . import events, facts
 from .generate import CHANNELS, DEVICES, Config, simulate
 
 HERE = Path(__file__).parent
-DESCRIPTION = "A made-up mid-size online store selling home goods. Generated from a fixed seed, with an answer key."
+DESCRIPTION = "Synthetic mid-size home goods retailer. Simulated from a fixed seed, with labeled events for validation."
 
 
 def load(cfg=None, seed=None):
