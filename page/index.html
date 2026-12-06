@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <link rel="icon" href="logo.svg" type="image/svg+xml">
-<title>Business Performance Scorecard</title>
+<title>Metric Performance Evaluator</title>
 <style>
   :root {
     --ink:#2B124C; --text:#3A2244; --muted:#7D5A76; --faint:#B9A3B4; --line:#EFE4E0; --edge:#E2D0CC; --surface:#FFFBF8; --card:#FFFFFF; --wash:#F8EFEC; --band:#190019;
@@ -22,7 +22,6 @@
   .band:has(.tiles) { padding-bottom: 34px; border-radius: 0 0 18px 18px; background: linear-gradient(180deg, #190019, #2B124C); }
   .band label { color: #DFB6B2; }
   header.top { display: flex; flex-wrap: wrap; align-items: baseline; gap: 6px 18px; padding: 18px 0 8px; }
-  .eyebrow { display: none; }
   header.top h1 { margin: 0; font: 600 1.15rem/1.2 var(--serif); letter-spacing: 0; color: #FBE4D8; }
   header.top p { margin: 0; color: #DFB6B2; font-size: .86rem; flex: 1 1 320px; }
   header.top .title { display: contents; }
@@ -114,6 +113,8 @@
   .brief div::before { content: "•"; position: absolute; left: 2px; }
   .brief small { display: block; margin-top: 2px; font-size: .82rem; opacity: .85; }
   .chat .brief { margin: 0; padding: 0; border: 0; background: none; }
+  .agentbtn { margin-left: auto; border: 1px solid var(--edge); background: var(--card); color: var(--ink); border-radius: 8px; padding: 5px 11px; font: 600 .78rem var(--sans); cursor: pointer; }
+  .agentbtn:hover, .agentbtn:focus-visible { background: var(--wash); }
   .brief a, .chat a { color: inherit; font-weight: 700; text-decoration: underline; text-underline-offset: 2px; }
   .chatbtn { position: fixed; right: 20px; bottom: 20px; z-index: 30; border: 0; background: var(--ink); color: #FBE4D8; border-radius: 10px; padding: 11px 16px; font: 600 .9rem var(--sans); cursor: pointer; box-shadow: 0 8px 24px rgba(25, 0, 25, .3); }
   .chat { position: fixed; right: 20px; bottom: 20px; z-index: 31; width: min(380px, calc(100vw - 24px)); height: min(520px, calc(100vh - 90px)); background: var(--card); border: 1px solid var(--edge); border-radius: 12px; box-shadow: 0 16px 40px rgba(25, 0, 25, .28); display: flex; flex-direction: column; overflow: hidden; }
@@ -134,8 +135,6 @@
   .pop p { margin: 0 0 8px; font-size: .84rem; line-height: 1.45; color: var(--text); }
   .pop code { display: block; font: .74rem var(--mono); color: var(--muted); }
   .pop small { color: var(--faint); display: block; margin-top: 6px; }
-  .chip { border: 0; background: var(--plum); color: var(--card) !important; border-radius: 999px; padding: 4px 14px; font: 500 .76rem var(--sans); cursor: pointer; text-transform: none; letter-spacing: 0; color: var(--text); font-weight: 400; }
-  .chip:hover { background: var(--ink); }
   @media (max-width: 980px) { .tiles { gap: 10px; } .tile { border-radius: 12px; } .tile .hero { flex-direction: column; gap: 0; } .col.on .tile .hero .pct { font-size: 4.6rem; } .col.on .tile { padding: 16px 16px 14px; } }
   @media (max-width: 620px) { .tiles { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); } .col.on { grid-column: 1 / span 2; grid-row: 1; } .col:not(.on) .tile .hero .pct { font-size: 2rem; } .thead { flex-wrap: wrap; gap: 4px 8px; } }
   .legend { display: flex; flex-wrap: wrap; gap: 6px 18px; margin-top: 12px; font-size: .8rem; color: var(--muted); }
@@ -162,9 +161,8 @@
   #shown { font-size: .8rem; color: var(--muted); }
   .tg { display: inline-grid; place-items: center; width: 18px; height: 18px; border-radius: 50%; border: 1.5px solid var(--tf); background: var(--tb); color: var(--tf); font: 700 10px/1 var(--sans); font-style: normal; flex: none; }
   .mcard .top span:first-child { display: inline-flex; gap: 5px; }
-  .mcard { display: flex; flex-direction: column; gap: 2px; text-align: left; background: color-mix(in srgb, var(--c) 20%, #fff); border: 1px solid color-mix(in srgb, var(--c) 38%, #fff); border-top: 4px solid var(--c); border-radius: 10px; padding: 10px 12px 8px; cursor: pointer; min-width: 0; transition: opacity .12s ease, transform .12s ease; }
-  .mcard:hover { transform: translateY(-2px); border-color: var(--c); }
-  .mcard.on { box-shadow: 0 0 0 2px var(--ink); }
+  .mcard { display: flex; flex-direction: column; gap: 2px; text-align: left; background: color-mix(in srgb, var(--c) 20%, #fff); border: 2px solid var(--c); border-radius: 10px; padding: 10px 12px 8px; cursor: pointer; min-width: 0; transition: opacity .12s ease, transform .12s ease; }
+  .mcard:hover { transform: translateY(-2px); box-shadow: 0 4px 12px color-mix(in srgb, var(--c) 30%, transparent); }
   .mcard.dim { opacity: .22; }
   .mcard .top { display: flex; justify-content: space-between; align-items: center; font-size: .74rem; color: var(--muted); }
   .mcard .label { font-weight: 600; font-size: .8rem; line-height: 1.25; color: var(--ink); min-height: 2.5em; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
@@ -201,8 +199,6 @@
   .facts div { background: var(--wash); border-radius: 8px; padding: 9px 12px; }
   .facts small { display: block; color: var(--muted); font-size: .72rem; }
   .facts b { color: var(--ink); }
-  .notes { font-size: .82rem; color: var(--muted); display: flex; flex-wrap: wrap; gap: 2px 14px; margin-bottom: 8px; }
-  .notes b { color: var(--ink); }
   .plot { position: relative; }
   svg.chart { width: 100%; height: auto; display: block; }
   svg text { font: 10.5px var(--sans); fill: var(--muted); }
@@ -211,8 +207,6 @@
   td, th { padding: 5px 6px; border-bottom: 1px solid var(--line); text-align: right; }
   td:first-child, th:first-child { text-align: left; }
   th { font-weight: 400; color: var(--muted); font-size: .74rem; }
-  .split { display: flex; gap: 2px; height: 8px; }
-  .split div { border-radius: 4px; min-width: 3px; }
   .mini { display: flex; justify-content: space-between; align-items: center; gap: 10px; width: 100%; padding: 6px 0; border: 0; border-bottom: 1px solid var(--line); background: none; cursor: pointer; text-align: left; }
   .mini:hover b { text-decoration: underline; }
   .funnel { background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 16px 18px; display: grid; grid-template-columns: 172px minmax(0, 1fr) 220px; gap: 10px 14px; align-items: center; font-size: .84rem; }
@@ -230,8 +224,8 @@
 <div class="band"><div class="wrap">
   <header class="top">
     <a class="logo" href="https://alchemizeur.ai" aria-label="alchemizeur.ai"><img src="logo-light.svg" alt=""></a>
-    <div class="title"><span class="eyebrow">Metric health · daily, weekly, monthly</span><h1>Business Performance Scorecard</h1><p id="about"></p></div>
-    <label>Dataset <select id="dataset"><option>store</option></select></label>
+    <div class="title"><h1>Metric Performance Evaluator</h1><p id="about"></p></div>
+    <label>Dataset <select id="dataset"></select></label>
   </header>
 </div></div>
 <div class="timebar"><div class="wrap time">
@@ -283,14 +277,13 @@ const TINT = { "Needs attention": "#A3122F", "Suboptimal": "#D2553D", "Healthy":
 const ON = { "Mixed": "#190019", "No data": "#190019" };
 const MARK = { "Needs attention": "▼▼", "Suboptimal": "▼", "Healthy": "●", "Optimal": "▲", "Exceeding": "▲▲", "Mixed": "◆", "No data": "∅" };
 
-const STATE_STATUS = { "Needs attention": "Needs attention", "Suboptimal": "Approaching suboptimal", "Healthy": "On track", "Optimal": "Approaching optimal", "Exceeding": "Exceeding", "Mixed": "Changed", "No data": "No data" };
 
 const FUNNEL = [["visitors", "Visitors"], ["product_view_rate", "Viewed a product"], ["add_to_cart_rate", "Added to cart"], ["checkout_start_rate", "Began checkout"], ["shipping_rate", "Shipping entered"], ["payment_rate", "Payment entered"], ["purchase_rate", "Purchased"]];
 const SHOWN = { day: 182, week: 52, month: 24 }, FIRST = 60, DAY = 864e5, OPS = { "*": "×", "+": "+", "-": "−" };
 let R, grain = "day", at, picked = "net_revenue", filter = null, view = "home";
 const PARTS = {};
 const DB = `<svg viewBox="0 0 12 12" width="10" height="10" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width="1.3"><ellipse cx="6" cy="2.9" rx="4" ry="1.7"/><path d="M2 2.9v6.2c0 .9 1.8 1.7 4 1.7s4-.8 4-1.7V2.9M2 6c0 .9 1.8 1.7 4 1.7s4-.8 4-1.7"/></g></svg>`;
-const TYPES = { revenue: ["Revenue drivers", "$", "#522B5B", "#E7D3F2"], browsing: ["Engagement", "✦", "#A0346B", "#FBD0E0"], instrument: ["Data quality", DB, "#2B3F8C", "#D5DDF7"] };
+let TYPES = {};
 const tglyph = t => `<i class="tg" title="${TYPES[t][0]}" style="--tf:${TYPES[t][2]};--tb:${TYPES[t][3]}">${TYPES[t][1]}</i>`;
 let type = null, query = "";
 
@@ -318,6 +311,7 @@ function idx(g = grain) {
   for (let k = 0; k < G(g).periods.length && ends(g, k) <= day; k++) found = k;
   return found;
 }
+const estimated = (g, i) => { const n = i < 0 ? 0 : (G(g).filled || [])[i] || 0; return n ? `${n} missing day${n > 1 ? "s" : ""} estimated` : ""; };
 function label(g, i) {
   if (i < 0) return "no complete " + g + " yet";
   const p = G(g).periods[i];
@@ -365,7 +359,7 @@ function brief(g = grain) {
   const i = idx(g);
   if (i < 0) return "No complete period to summarize yet.";
   const rows = R.metrics.map(m => [m, cell(m.id, i, g)]).filter(([, c]) => c.z != null && Math.abs(c.z) > 2);
-  const kind = ([m, c]) => m.good === "none" ? "odd" : (c.z > 0) === (m.good === "up") ? "good" : "bad";
+  const kind = ([m, c]) => m.ideal_direction === "none" ? "odd" : (c.z > 0) === (m.ideal_direction === "up") ? "good" : "bad";
   const pick = k => { const all = rows.filter(r => kind(r) === k), ids = new Set(all.map(([m]) => m.id));
     return [all.filter(([m]) => !R.metrics.some(x => x.parent === m.id && ids.has(x.id))).sort((a, b) => Math.abs(b[1].z) - Math.abs(a[1].z)), all.length]; };
   const word = (m, up) => (m.unit === "count" || m.unit === "ratio") && !/^(Average|Median)/.test(m.label) ? (up ? "More" : "Fewer") : (up ? "Higher" : "Lower");
@@ -377,8 +371,8 @@ function brief(g = grain) {
 let bot = null;
 function context() {
   const i = idx();
-  return { dataset: R.dataset.name, as_of: at, grain, period: i < 0 ? null : G().periods[i], ...health(),
-    metrics: R.metrics.map(m => { const c = cell(m.id); return { id: m.id, label: m.label, description: m.description, unit: m.unit, good: m.good, parent: m.parent || null, value: c.value, expected: c.expected, z: c.z, status: c.status, streak: c.streak }; }) };
+  return { dataset: R.dataset.name, as_of: at, grain, period: i < 0 ? null : G().periods[i], estimated_days: i < 0 ? 0 : (G().filled || [])[i] || 0, ...health(),
+    metrics: R.metrics.map(m => { const c = cell(m.id); return { id: m.id, label: m.label, description: m.description, unit: m.unit, ideal_direction: m.ideal_direction, parent: m.parent || null, value: c.value, expected: c.expected, z: c.z, status: c.status, streak: c.streak }; }) };
 }
 function reply(q) {
   const t = q.toLowerCase(), i = idx(), h = health();
@@ -387,7 +381,7 @@ function reply(q) {
   const overall = `<p>${label(grain, i)}: <b>${h.state}</b>, ${h.on} of ${h.scored} scored metrics on track or better.</p>`;
   if (/investigat|attention|wrong|problem|issue|off track|worst|look at/.test(t)) return `<div class="brief">${brief()}</div>`;
   if (/how|overall|state|status|summar|doing|on track|health|today|week|month/.test(t)) return overall + `<div class="brief">${brief()}</div>`;
-  return `<p>No assistant is connected, so I answer from fixed rules. I can summarize the current ${grain}, list what to investigate, or explain any metric by name.</p>`;
+  return `<p>No interpreter / assistant is connected, so I answer from fixed rules. I can summarize the current ${grain}, list what to investigate, or explain any metric by name.</p>`;
 }
 function say(html, me, raw) {
   const log = document.getElementById("chatlog"), el = document.createElement("div");
@@ -395,17 +389,45 @@ function say(html, me, raw) {
   if (raw) el.innerHTML = html; else el.textContent = html;
   log.append(el); log.scrollTop = log.scrollHeight;
 }
+async function dossier(id) {
+  const m = meta(id), c = cell(id), i = idx(), s = G().series[id], a = Math.max(0, i - SHOWN[grain] + 1), split = i < 0 ? {} : await parts(id);
+  const at_ = (src, k) => ({ value: src.value[k], expected: src.expected[k], z: src.z[k], status: R.statuses[src.status[k]] });
+  const brief = k => { const kc = cell(k.id); return { id: k.id, label: k.label, value: kc.value, expected: kc.expected, z: kc.z, status: kc.status }; };
+  return { ...context(), metric: { ...m, ...c },
+    summary: i < 0 ? [] : summary(m, c, i).map(t => t.replace(/<[^>]+>/g, "")),
+    history: i < 0 ? [] : G().periods.slice(a, i + 1).map((p, k) => ({ period: p, ...at_(s, a + k), lo3: s.lo3[a + k], lo2: s.lo2[a + k], hi2: s.hi2[a + k], hi3: s.hi3[a + k] })),
+    parent: m.parent ? brief(meta(m.parent)) : null, components: R.metrics.filter(k => k.parent === id).map(brief),
+    splits: i < 0 ? {} : Object.fromEntries(Object.entries(split).map(([n, r]) => [n, at_(r, i)])) };
+}
+function investigation(m, d) {
+  const i = idx(), seg = n => n.replace(":", ": ").replace(/_/g, " ");
+  const off = Object.entries(d.splits).filter(([, r]) => r.z != null && Math.abs(r.z) > 2).sort((a, b) => Math.abs(b[1].z) - Math.abs(a[1].z));
+  const kids = d.components.filter(k => k.z != null && Math.abs(k.z) > 2);
+  const recent = d.history.slice(-14), outside = recent.filter(h => h.z != null && Math.abs(h.z) > 2).length;
+  return `<p>No agent is attached, so this investigation comes from fixed rules.</p>` + (i < 0 ? "" : summary(m, cell(m.id), i).map(t => `<p>${t}</p>`).join("")) +
+    (Object.keys(d.splits).length ? off.length ? `<p>Segments outside ±2 SD: ${off.slice(0, 4).map(([n, r]) => `<b>${seg(n)}</b> ${sd(r.z)}`).join(", ")}.</p>` : `<p>No segment is outside ±2 SD, so the move is spread across segments, not concentrated in one.</p>` : "") +
+    (kids.length ? `<p>Components outside ±2 SD: ${kids.map(k => `<b>${k.label}</b> ${sd(k.z)}`).join(", ")}.</p>` : "") +
+    (recent.length ? `<p>${outside} of the last ${recent.length} ${grain}s ${outside === 1 ? "was" : "were"} outside ±2 SD.</p>` : "");
+}
+async function investigate(id) {
+  const m = meta(id), q = `Investigate ${m.label} for ${label(grain, idx())}.`;
+  openChat(); say(q, true);
+  const d = await dossier(id);
+  if (!bot) return say(investigation(m, d), false, true);
+  try { say(String(await bot(q, d))); } catch (e) { say("The connected interpreter / assistant returned an error: " + e.message); }
+}
+function openChat() { document.getElementById("chat").hidden = false; document.getElementById("chatbtn").hidden = true; }
 async function ask(q) {
   say(q, true);
   if (!bot) return say(reply(q), false, true);
-  try { say(String(await bot(q, context()))); } catch (e) { say("The connected assistant returned an error: " + e.message); }
+  try { say(String(await bot(q, context()))); } catch (e) { say("The connected interpreter / assistant returned an error: " + e.message); }
 }
 function chat() {
   const box = document.getElementById("chat"), btn = document.getElementById("chatbtn"), note = document.getElementById("chatnote");
-  const mark = () => { note.textContent = bot ? "Assistant connected" : "No assistant connected · rule-based replies"; };
+  const mark = () => { note.textContent = bot ? "Interpreter / assistant connected" : "No interpreter / assistant connected · rule-based replies"; };
   mark();
-  window.scorecard = { context, connect(fn) { bot = fn; mark(); } };
-  btn.onclick = () => { box.hidden = false; btn.hidden = true; if (!document.getElementById("chatlog").children.length) say("Ask about the current period or any metric. A chat assistant can be attached with scorecard.connect(); until then, replies come from fixed rules over the numbers on this page."); document.getElementById("chatq").focus(); };
+  window.scorecard = { context, metric: dossier, investigate, connect(fn) { bot = fn; mark(); } };
+  btn.onclick = () => { openChat(); if (!document.getElementById("chatlog").children.length) say("Ask about the current period or any metric. An interpreter / assistant can be attached with scorecard.connect(); until then, replies come from fixed rules over the numbers on this page."); document.getElementById("chatq").focus(); };
   document.getElementById("chatx").onclick = () => { box.hidden = true; btn.hidden = false; };
   document.getElementById("chattry").innerHTML = ["How is the business doing?", "What should I investigate?", "Conversion rate"].map(x => `<button>${x}</button>`).join("");
   document.querySelectorAll("#chattry button").forEach(b => b.onclick = () => ask(b.textContent));
@@ -425,7 +447,7 @@ function tiles() {
       .map(([key, n, like]) => `<button class="pick${filter === key && g === grain ? " on" : ""}" data-g="${g}" data-k="${key}" aria-label="${n} ${key}">${n}${glyph(like)}</button>`).join("");
     return `<div class="col${g === grain ? " on" : ""}" data-g="${g}" style="view-transition-name:tile-${g}" role="button" aria-label="${g} view: ${state}, ${on} of ${scored} scored metrics on track or better">
       <div class="tile" style="--tint:${TINT[state]};--on:${ON[state] || "#FFFFFF"}">
-      <div><div class="thead"><b>${NAME[g]}</b><span>${label(g, i)}</span><button class="key" aria-label="What the symbols mean">?</button></div>
+      <div><div class="thead"><b>${NAME[g]}</b><span>${label(g, i)}${estimated(g, i) ? " · " + estimated(g, i) : ""}</span><button class="key" aria-label="What the symbols mean">?</button></div>
       <div class="state"><i>${MARK[state]}</i>${state}</div>
       <div class="hero"><span class="pct">${share == null ? "–" : share + "%"}</span><span><b class="num">${on} of ${scored}</b> scored metrics on track or better</span></div>${g === grain ? `<div class="brief">${brief(g)}</div>` : ""}</div>
       <div><div class="bar">${segs}</div>
@@ -553,7 +575,7 @@ function gauge(m, c, i) {
   const zones = [[-4, -3], [-3, -2], [-2, 2], [2, 3], [3, 4]];
   const edge = [[-3, s.lo3[i]], [-2, s.lo2[i]], [0, s.expected[i]], [2, s.hi2[i]], [3, s.hi3[i]]];
   return `<svg class="gauge" viewBox="0 0 ${W} 96" role="img" aria-label="${m.label} sits at ${sd(c.z)}, ${c.status}">
-    ${zones.map(([a, b], k) => `<rect x="${x(a) + 1}" y="30" width="${x(b) - x(a) - 2}" height="18" rx="5" fill="${css(NAMES[m.good][k])}" opacity="${k === 2 ? 0.9 : 1}"><title>${NAMES[m.good][k]}</title></rect>`).join("")}
+    ${zones.map(([a, b], k) => `<rect x="${x(a) + 1}" y="30" width="${x(b) - x(a) - 2}" height="18" rx="5" fill="${css(NAMES[m.ideal_direction][k])}" opacity="${k === 2 ? 0.9 : 1}"><title>${NAMES[m.ideal_direction][k]}</title></rect>`).join("")}
     ${edge.map(([z, val]) => `<text x="${x(z)}" y="64" text-anchor="middle">${z > 0 ? "+" : z < 0 ? "−" : ""}${Math.abs(z)} SD</text><text x="${x(z)}" y="80" text-anchor="middle" style="fill:var(--ink)">${fmt(val, m.unit)}</text>`).join("")}
     <path d="M${x(c.z) - 8} 8h16l-8 14z" fill="var(--ink)"/><line x1="${x(c.z)}" x2="${x(c.z)}" y1="20" y2="52" stroke="var(--ink)" stroke-width="2.5"/>
     <text x="${x(c.z)}" y="${x(c.z) > W - 120 ? 16 : 16}" text-anchor="${x(c.z) > W - 120 ? "end" : "start"}" dx="${x(c.z) > W - 120 ? -14 : 14}" style="fill:var(--ink);font-weight:700">${fmt(c.value, m.unit)} · ${sd(c.z)}${Math.abs(c.z) > 4 ? " (off scale)" : ""}</text></svg>`;
@@ -574,7 +596,7 @@ function summary(m, c, i) {
   if (c.status === "Steady") return [`<b>${m.label}</b> was ${fmt(c.value, m.unit)} for ${when}, unchanged from a baseline that has not varied. It counts as on track.`];
   if (c.status === "Changed") return [`<b>${m.label}</b> was ${fmt(c.value, m.unit)} for ${when}. Its baseline had been flat at ${fmt(c.expected, m.unit)}, so any movement is reported as a change, with no score.`];
   const up = c.value >= c.expected, side = up ? "above" : "below", within = Math.abs(c.z) <= 2;
-  out.push(`<b>${m.label}</b> was <b>${fmt(c.value, m.unit)}</b> for ${when}: ${pct(c.value, c.expected).replace(/^[+−]/, "")} ${side} its expected ${fmt(c.expected, m.unit)}, a score of <b>${sd(c.z)}</b>. ${within ? "That is inside its normal range (±2 SD)." : Math.abs(c.z) <= 3 ? "That is outside its normal range (±2 SD) but inside ±3 SD." : "That is outside ±3 SD, which is rare for this metric."} Status: <b>${c.status}</b>${m.good === "none" ? " (this metric has no target direction)" : m.good === "down" ? " (lower is better for this metric)" : ""}.`);
+  out.push(`<b>${m.label}</b> was <b>${fmt(c.value, m.unit)}</b> for ${when}: ${pct(c.value, c.expected).replace(/^[+−]/, "")} ${side} its expected ${fmt(c.expected, m.unit)}, a score of <b>${sd(c.z)}</b>. ${within ? "That is inside its normal range (±2 SD)." : Math.abs(c.z) <= 3 ? "That is outside its normal range (±2 SD) but inside ±3 SD." : "That is outside ±3 SD, which is rare for this metric."} Status: <b>${c.status}</b>${m.ideal_direction === "none" ? " (this metric has no target direction)" : m.ideal_direction === "down" ? " (lower is better for this metric)" : ""}.`);
   if (Math.abs(c.streak) >= 3) out.push(`It has been ${c.streak > 0 ? "above" : "below"} expected for <b>${Math.abs(c.streak)} consecutive ${grain}s</b>, which points to a sustained move more than a one-off.`);
   const d = drivers(m);
   if (d) {
@@ -587,6 +609,7 @@ function summary(m, c, i) {
     out.push(`It is a component of <b>${p.label}</b>, which is ${pc.status.toLowerCase()}${pc.z == null ? "" : " at " + sd(pc.z)}.`);
   }
   const event = G().events[i];
+  if (estimated(grain, i)) out.push(`This ${grain} had ${estimated(grain, i).replace(" estimated", "")} of data, so its totals were filled in proportion to the days present. Rates and averages use only the days present.`);
   if (event) out.push(`This ${grain} falls in a known event (<b>${event}</b>), so a deviation is expected and it is kept out of future baselines.`);
   if (c.level) out.push(`A level shift was recognized starting ${c.level}; the baseline was moved to the new level.`);
   if (c.left_out) out.push(`${c.left_out} earlier outlier${c.left_out > 1 ? "s were" : " was"} excluded from the ${c.points}-period baseline.`);
@@ -602,7 +625,7 @@ function definition(m) {
   const base = grain === "day" ? (st.day_baseline === "weekday" ? "26 prior same-weekday days (6 months)" : "182 prior days (6 months)") : grain === "week" ? "26 prior weeks (6 months)" : "up to 12 prior months";
   const rows = [["name", m.id], ["label", m.label], ["description", m.description], ["type", TYPES[m.tree][0]], ["unit", m.unit], ["calculation", formula(m)], ["relationship", relation],
     ["parent", m.parent ? m.parent + (m.beside ? " (shown beside, not in its formula)" : "") : "none (top of its tree)"],
-    ["target direction", m.good === "up" ? "higher is better" : m.good === "down" ? "lower is better" : "none"],
+    ["target direction", m.ideal_direction === "up" ? "higher is better" : m.ideal_direction === "down" ? "lower is better" : "none"],
     ["dimensions", m.segments === false ? "none" : "channel, device, new vs returning"],
     ["scoring scale", m.unit === "money" || m.unit === "count" ? "logarithmic" : "linear"],
     ["baseline", base], ["center and spread", (st.center === "median" ? "median + MAD" : "mean + SD") + (st.detrend ? ", trend removed" : "") + (st.spike_rule ? ", outliers beyond 3 SD excluded" : "")]];
@@ -618,7 +641,7 @@ function detailPage() {
   const kids = R.metrics.filter(k => k.parent === picked), parent = m.parent && meta(m.parent);
   const link = k => { const kc = cell(k.id); return `<button class="mini" data-id="${k.id}">${pill(kc.status)}<b style="flex:1;font-weight:500;color:var(--ink)">${k.label}</b><span class="num">${fmt(kc.value, k.unit)} · ${sd(kc.z) || "–"}</span></button>`; };
   document.getElementById("page").innerHTML = `<div class="dgrid"><div>
-      <div class="panel"><h3>Summary <small>generated by fixed rules from the numbers on this page</small></h3><ul class="summary" id="sum">${summary(m, c, i).map(t => `<li>${t}</li>`).join("")}</ul></div>
+      <div class="panel"><h3>Summary <small>generated by fixed rules from the numbers on this page</small><button class="agentbtn" id="agentbtn">Assign an agent to investigate</button></h3><ul class="summary" id="sum">${summary(m, c, i).map(t => `<li>${t}</li>`).join("")}</ul></div>
       <div class="panel"><h3>Where it sits <small>${label(grain, i)} against its own baseline</small></h3>
         <div class="facts"><div><small>this ${grain}</small><b class="num">${fmt(c.value, m.unit)}</b></div><div><small>expected</small><b class="num">${fmt(c.expected, m.unit)}</b></div><div><small>score</small><b class="num">${sd(c.z) || "none"}</b></div></div>
         ${i < 0 ? "" : gauge(m, c, i)}</div>
@@ -630,6 +653,7 @@ function detailPage() {
     </div></div>`;
   hover();
   document.getElementById("home-link").onclick = () => { location.hash = ""; };
+  document.getElementById("agentbtn").onclick = () => investigate(picked);
   document.querySelectorAll(".gsw button").forEach(b => b.onclick = () => { grain = b.dataset.g; draw(); });
   document.querySelectorAll("#page .mini").forEach(b => b.onclick = () => { location.hash = "#/m/" + b.dataset.id; });
   const want = grain + picked + at;
@@ -690,8 +714,16 @@ function route() {
   if (document.startViewTransition && !matchMedia("(prefers-reduced-motion: reduce)").matches) document.startViewTransition(run); else run();
 }
 
-fetch("../out/store/results.json").then(r => r.json()).then(data => {
+fetch("../out/datasets.json").then(r => r.ok ? r.json() : []).catch(() => []).then(list => {
+  if (!list.length) list = [{ name: "store" }];
+  const want = new URLSearchParams(location.search).get("dataset"), name = list.some(d => d.name === want) ? want : list[0].name;
+  const pick = document.getElementById("dataset");
+  pick.innerHTML = list.map(d => `<option value="${d.name}"${d.name === name ? " selected" : ""}>${d.name}</option>`).join("");
+  pick.onchange = () => { const u = new URL(location.href); u.searchParams.set("dataset", pick.value); u.hash = ""; location.href = u; };
+  return fetch(`../out/${name}/results.json`);
+}).then(r => r.json()).then(data => {
   R = data;
+  TYPES = Object.fromEntries(R.groups.map(g => [g.id, [g.label, g.icon === "database" ? DB : g.icon, g.color, g.tint]]));
   document.getElementById("about").textContent = R.dataset.description;
   document.getElementById("moment").onchange = e => { if (e.target.value) { at = e.target.value; draw(); } };
   document.getElementById("slider").oninput = e => { at = G("day").periods[+e.target.value]; draw(); };

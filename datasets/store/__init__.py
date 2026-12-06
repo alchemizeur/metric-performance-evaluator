@@ -4,7 +4,7 @@ import numpy as np
 import pandas as pd
 import yaml
 
-from explainer import metrics
+from evaluator import metrics
 
 from . import events, facts
 from .generate import CHANNELS, DEVICES, Config, simulate
@@ -16,12 +16,14 @@ DESCRIPTION = "Synthetic mid-size home goods retailer. Simulated from a fixed se
 def load(cfg=None, seed=None):
     data = simulate(cfg or (Config(seed=seed) if seed is not None else Config()))
     defs = yaml.safe_load((HERE / "metrics.yml").read_text())
+    settings = yaml.safe_load((HERE / "settings.yml").read_text())
     tables, errors = {}, []
     for grain in ("day", "week", "month"):
         f, medians, periods = facts.build(data, grain)
+        f, filled = metrics.fill(f, periods, settings.get("fill_missing_days", {}).get(grain, 0))
         computed = metrics.values(defs, f, medians)
         errors += [(grain, *e) for e in metrics.identity_errors(defs, computed, periods, facts.SEGMENTS)]
-        tables[grain] = metrics.table(defs, computed, periods, facts.SEGMENTS)
+        tables[grain] = metrics.table(defs, computed, periods, facts.SEGMENTS, filled)
     clicks, sessions = events.last_days(data, data["cfg"].event_days)
     start = np.datetime64(data["cfg"].start)
     orders = data["orders"].copy()
@@ -40,7 +42,8 @@ def load(cfg=None, seed=None):
     people["main_device"] = np.array(DEVICES)[people["main_device"]]
     return dict(
         name="store", description=DESCRIPTION, has_answer_key=True, metrics=defs, segments=facts.SEGMENTS,
-        settings=yaml.safe_load((HERE / "settings.yml").read_text()),
+        settings=settings,
+        groups=yaml.safe_load((HERE / "groups.yml").read_text()),
         tables=tables, identity_errors=errors, labels=data["labels"], known_events=pd.DataFrame(data["known_events"]),
         dates=data["dates"], missing=data["missing"], truth=data["truth"],
         raw=dict(

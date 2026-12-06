@@ -10,13 +10,15 @@ from .score import Settings, score
 MONTHS = 18
 LENGTH = dict(day=1, week=7)
 WITHIN = (1, 3, 7)
+CALIBRATION = ("robust_dof", "widen_flat", "widen_trend")
 BANDS = ["below −3", "−3 to −2", "−2 to +2", "+2 to +3", "above +3"]
 BAND_THEORY = [0.13, 2.14, 95.45, 2.14, 0.13]
 
 
-def variants(grain):
+def variants(grain, own):
     baselines = ("weekday", "all") if grain == "day" else ("weekday",)
-    return [dict(center=c, detrend=d, day_baseline=b, spike_rule=s)
+    calibration = {k: own[k] for k in CALIBRATION if k in own}
+    return [dict(center=c, detrend=d, day_baseline=b, spike_rule=s, **calibration)
             for c, d, b, s in itertools.product(("median", "mean"), (True, False), baselines, (True, False))]
 
 
@@ -98,10 +100,10 @@ def _summarise(runs):
     named = planted[planted["type"] != "campaign"] if len(planted) else planted
     campaigns = planted[planted["type"] == "campaign"] if len(planted) else planted
     by_type = []
-    for (kind, anomaly), rows in (named.groupby(["kind", "type"], sort=False) if len(named) else []):
+    for (kind, change), rows in (named.groupby(["kind", "type"], sort=False) if len(named) else []):
         waits = rows["wait"].dropna()
         by_type.append(dict(
-            type=anomaly, kind=kind, metric=rows["metric"].iloc[0], segment=rows["segment"].iloc[0], runs=int(len(rows)),
+            type=change, kind=kind, metric=rows["metric"].iloc[0], segment=rows["segment"].iloc[0], runs=int(len(rows)),
             lasts=int(rows["periods"].median()), recognized=int(rows["recognized"].sum()),
             wait=None if waits.empty else float(waits.median()), **{f"by_{n}": int(rows[f"by_{n}"].sum()) for n in WITHIN}))
     bands = np.mean([r["bands"] for r in runs], axis=0)
@@ -127,7 +129,7 @@ def run(load, seeds, out, log=print, label="development"):
         if data["identity_errors"]:
             raise SystemExit(f"seed {seed}: tree identities broken")
         for grain, table in data["tables"].items():
-            for v in variants(grain):
+            for v in variants(grain, data["settings"]):
                 scored = score(table, data["metrics"], grain, data["known_events"], Settings(**v))
                 got = evaluate(scored, data["labels"], data["known_events"], grain)
                 results.setdefault(grain, {}).setdefault(name_of(v, grain), dict(settings=v, runs=[]))["runs"].append(dict(seed=seed, **got))
@@ -137,7 +139,7 @@ def run(load, seeds, out, log=print, label="development"):
     for grain, by_name in results.items():
         card["grains"][grain] = [
             dict(name=name, settings=entry["settings"],
-                 own=all(entry["settings"][k] == own[k] for k in own if grain == "day" or k != "day_baseline"),
+                 own=all(entry["settings"][k] == own[k] for k in entry["settings"] if grain == "day" or k != "day_baseline"),
                  **_summarise(entry["runs"])) for name, entry in by_name.items()]
     folder = Path(out)
     folder.mkdir(parents=True, exist_ok=True)

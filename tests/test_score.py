@@ -3,7 +3,7 @@ import unittest
 import numpy as np
 import pandas as pd
 
-from explainer.score import Settings, band_width, score, status
+from evaluator.score import Settings, band_width, score, status
 
 FREQ = dict(day="D", week="7D", month="MS")
 
@@ -16,12 +16,12 @@ def table(series, grain="day", start="2024-01-01"):
     return pd.concat(frames, ignore_index=True)
 
 
-def defs(*names, unit="rate", good="up"):
-    return [dict(id=name, unit=unit, good=good) for name in names]
+def defs(*names, unit="rate", ideal_direction="up"):
+    return [dict(id=name, unit=unit, ideal_direction=ideal_direction) for name in names]
 
 
-def one(series, grain="day", unit="rate", good="up", known=None, **settings):
-    scored = score(table({"m": series}, grain), defs("m", unit=unit, good=good), grain, known, Settings(**settings))
+def one(series, grain="day", unit="rate", ideal_direction="up", known=None, **settings):
+    scored = score(table({"m": series}, grain), defs("m", unit=unit, ideal_direction=ideal_direction), grain, known, Settings(**settings))
     return scored.set_index("period")
 
 
@@ -79,9 +79,9 @@ class Cards(unittest.TestCase):
     def test_direction_reaches_the_card(self):
         values = noise(120)
         values[-1] = 0.2
-        self.assertEqual(one(values, good="up").iloc[-1]["status"], "Needs attention")
-        self.assertEqual(one(values, good="down").iloc[-1]["status"], "Exceeding")
-        self.assertEqual(one(values, good="none").iloc[-1]["status"], "Unusually low")
+        self.assertEqual(one(values, ideal_direction="up").iloc[-1]["status"], "Needs attention")
+        self.assertEqual(one(values, ideal_direction="down").iloc[-1]["status"], "Exceeding")
+        self.assertEqual(one(values, ideal_direction="none").iloc[-1]["status"], "Unusually low")
 
     def test_counts_use_a_log_scale_and_zero_is_far_outside(self):
         values = np.random.default_rng(2).poisson(800, 120).astype(float)

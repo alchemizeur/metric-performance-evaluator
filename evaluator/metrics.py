@@ -21,10 +21,18 @@ def values(metrics, facts, medians):
     return out
 
 
-def table(metrics, computed, periods, segments):
+def fill(facts, periods, allowance):
+    gap = (periods["days"] - periods["present"]).values
+    filled = np.where((gap > 0) & (gap <= allowance) & (periods["present"] > 0).values, gap, 0)
+    scale = np.where(filled > 0, periods["days"].values / np.maximum(periods["present"].values, 1), 1.0)
+    return {name: values * scale[:, None] for name, values in facts.items()}, filled
+
+
+def table(metrics, computed, periods, segments, filled=None):
     n, k = len(periods), len(segments)
+    filled = np.zeros(n, int) if filled is None else filled
     start = np.repeat(periods["start"].dt.strftime("%Y-%m-%d").values, k)
-    complete = np.repeat((periods["present"] == periods["days"]).values, k)
+    complete = np.repeat(((periods["present"] == periods["days"]).values | (filled > 0)), k)
     present = np.repeat((periods["present"] > 0).values, k)
     frames = []
     for m in metrics:
@@ -34,7 +42,7 @@ def table(metrics, computed, periods, segments):
             period=start, metric_id=m["id"], segment=np.tile(segments, n),
             numerator=num.ravel() if num is not None else blank,
             denominator=den.ravel() if den is not None else blank,
-            value=value.ravel(), complete=complete))
+            value=value.ravel(), complete=complete, filled=np.repeat(filled, k)))
         seen = present & ~(frame["value"].isna() & frame["numerator"].isna()).values
         if m.get("segments") is False:
             seen &= np.tile(np.arange(k) == 0, n)

@@ -4,7 +4,7 @@ import numpy as np
 import pandas as pd
 
 from . import overview
-from .score import NAMES, Settings, score
+from .score import NAMES, score, settings_from
 
 STATUSES = ["No data", "Not enough history", "Steady", "Changed"] + sorted({n for names in NAMES.values() for n in names})
 FIELDS = ["value", "expected", "lo3", "lo2", "hi2", "hi3", "z"]
@@ -18,7 +18,7 @@ def build(data, settings):
     code = {name: i for i, name in enumerate(STATUSES)}
     grains, parts = {}, {}
     for grain, table in data["tables"].items():
-        scored = score(table, data["metrics"], grain, data["known_events"], Settings(**settings))
+        scored = score(table, data["metrics"], grain, data["known_events"], settings_from(settings))
         periods = list(scored["period"].unique())
         T = len(periods)
         S = len(scored) // T
@@ -47,13 +47,14 @@ def build(data, settings):
                 moments.append(dict(period=at[-1], label=label["type"].replace("_", " "), kind=label["kind"]))
         by_id = {m["id"]: m for m in data["metrics"]}
         cards = [k for k, (_, segment) in enumerate(cols) if segment == "all"]
-        summary = overview.build(status[:, cards], STATUSES, [by_id[cols[k][0]]["good"] for k in cards],
+        summary = overview.build(status[:, cards], STATUSES, [by_id[cols[k][0]]["ideal_direction"] for k in cards],
                                  [by_id[cols[k][0]]["tree"] for k in cards])
-        grains[grain] = dict(periods=periods, series=series, moments=moments, overview=summary,
+        filled = table.groupby("period")["filled"].max().reindex(periods).fillna(0).astype(int).tolist()
+        grains[grain] = dict(periods=periods, series=series, moments=moments, overview=summary, filled=filled,
                              events=scored["event"].values.reshape(T, S)[:, 0].tolist())
     main = dict(
         dataset=dict(name=data["name"], description=data["description"], has_answer_key=data["has_answer_key"]),
-        settings=settings, statuses=STATUSES, states=overview.STATES, metrics=data["metrics"], grains=grains,
+        settings=settings, groups=data["groups"], statuses=STATUSES, states=overview.STATES, metrics=data["metrics"], grains=grains,
         known_events=json.loads(pd.DataFrame(data["known_events"]).astype(str).to_json(orient="records")),
         planted=data["labels"].to_dict("records"))
     return main, parts

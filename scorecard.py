@@ -2,7 +2,7 @@ import argparse
 import importlib
 from pathlib import Path
 
-from explainer import scorecard
+from evaluator import scorecard
 
 ROOT = Path(__file__).parent
 

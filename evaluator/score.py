@@ -9,8 +9,6 @@ WINDOW = dict(day=182, week=26, month=12)
 RUN = dict(day=7, week=4, month=2)
 FREQ = dict(day="D", week="7D", month="MS")
 MIN_POINTS = 8
-ROBUST_DOF = 0.39
-ROBUST_WIDEN = dict(flat=2.2, trend=10.0)
 Z_CAP = 40.0
 FORWARD = dict(money=np.log, count=np.log1p)
 BACK = dict(money=np.exp, count=np.expm1)
@@ -26,6 +24,13 @@ class Settings:
     detrend: bool = True
     day_baseline: str = "weekday"
     spike_rule: bool = True
+    robust_dof: float = 0.39
+    widen_flat: float = 2.2
+    widen_trend: float = 10.0
+
+
+def settings_from(values):
+    return Settings(**{k: v for k, v in values.items() if k in Settings.__dataclass_fields__})
 
 
 def band_of(z):
@@ -77,7 +82,7 @@ def _fit(Y, ok, x, settings):
         if robust:
             expected = np.nanmedian(Yv, 0)
             spread = 1.4826 * np.nanmedian(np.abs(Yv - expected), 0)
-            dof, factor = ROBUST_DOF * n, np.sqrt(1 + ROBUST_WIDEN["flat"] / np.maximum(n, 1))
+            dof, factor = settings.robust_dof * n, np.sqrt(1 + settings.widen_flat / np.maximum(n, 1))
         else:
             expected, spread = np.nanmean(Yv, 0), np.nanstd(Yv, 0, ddof=1)
         return expected, spread, factor, dof, n
@@ -93,7 +98,7 @@ def _fit(Y, ok, x, settings):
         expected = np.nanmedian(Yv - slope * x, 0)
         rest = Yv - (expected + slope * x)
         spread = 1.4826 * np.nanmedian(np.abs(rest - np.nanmedian(rest, 0)), 0)
-        dof, factor = ROBUST_DOF * n, np.sqrt(1 + ROBUST_WIDEN["trend"] / np.maximum(n, 1))
+        dof, factor = settings.robust_dof * n, np.sqrt(1 + settings.widen_trend / np.maximum(n, 1))
     else:
         ym = np.nanmean(Yv, 0)
         slope = np.nansum((X - xm) * (Yv - ym), 0) / sxx
@@ -108,7 +113,7 @@ def score(table, metrics, grain, known_events=None, settings=Settings()):
     T, S = raw.shape
     by_id = {m["id"]: m for m in metrics}
     unit = np.array([by_id[m]["unit"] for m, _ in columns])
-    good = np.array([by_id[m]["good"] for m, _ in columns])
+    good = np.array([by_id[m]["ideal_direction"] for m, _ in columns])
     event = event_names(periods, grain, known_events)
     in_event = np.array([e is not None for e in event])
     step = 7 if grain == "day" and settings.day_baseline == "weekday" else 1

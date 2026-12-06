@@ -2,3 +2,9 @@ center: median
 detrend: true
 day_baseline: weekday
 spike_rule: true
+robust_dof: 0.39
+widen_flat: 2.2
+widen_trend: 10.0
+fill_missing_days:
+  week: 1
+  month: 3

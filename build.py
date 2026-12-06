@@ -4,7 +4,7 @@ import json
 import time
 from pathlib import Path
 
-from explainer import results
+from evaluator import results
 
 ROOT = Path(__file__).parent
 
@@ -19,7 +19,7 @@ def build(name, out=ROOT / "out", full=False):
     grains = dict(day="daily", week="weekly", month="monthly")
     for grain, table in data["tables"].items():
         table.to_csv(folder / f"{grains[grain]}_metrics.csv.gz", index=False, float_format="%.10g")
-    data["labels"].to_csv(folder / "anomaly_labels.csv", index=False)
+    data["labels"].to_csv(folder / "planted_changes.csv", index=False)
     data["known_events"].to_csv(folder / "known_events.csv", index=False)
     for key, table in {**data["raw"], **(data["big"] if full else {})}.items():
         table.to_csv(folder / f"{key}.csv.gz", index=False)
@@ -29,9 +29,12 @@ def build(name, out=ROOT / "out", full=False):
         (folder / "segments" / grain).mkdir(parents=True, exist_ok=True)
         for metric, segments in by_metric.items():
             (folder / "segments" / grain / f"{metric}.json").write_text(json.dumps(segments, separators=(",", ":")))
+    listing = Path(out) / "datasets.json"
+    known = [d for d in (json.loads(listing.read_text()) if listing.exists() else []) if d["name"] != name]
+    listing.write_text(json.dumps([*known, dict(name=name, description=data["description"])], indent=1))
     day = data["tables"]["day"]
     print(f"{name}: {day['period'].nunique()} days, {day['metric_id'].nunique()} metrics, "
-          f"{len(data['segments'])} segments, {len(data['labels'])} planted anomalies, "
+          f"{len(data['segments'])} segments, {len(data['labels'])} planted changes, "
           f"tree identities exact, {time.time() - began:.0f}s -> {folder}")
     return data
 

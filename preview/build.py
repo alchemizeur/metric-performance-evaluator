@@ -31,7 +31,7 @@ def main(name="store"):
         series[grain] = dict(periods=periods, charts=charts)
     data = dict(
         series=series,
-        planted=pd.read_csv(folder / "anomaly_labels.csv").to_dict("records"),
+        planted=pd.read_csv(folder / "planted_changes.csv").to_dict("records"),
         known=pd.read_csv(folder / "known_events.csv").to_dict("records"))
     page = (ROOT / "preview" / "template.html").read_text().replace("__DATA__", json.dumps(data))
     (folder / "preview.html").write_text(page)

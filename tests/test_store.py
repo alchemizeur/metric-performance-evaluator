@@ -8,7 +8,8 @@ import yaml
 
 import datasets.store as store
 from datasets.store.generate import Config
-from explainer.score import Settings, score
+from evaluator import metrics
+from evaluator.score import score, settings_from
 
 DATA = None
 FUNNEL = ["visitors", "viewers", "carters", "checkouts", "shippers", "payers", "buyers"]
@@ -43,10 +44,30 @@ class Complete(unittest.TestCase):
         self.assertEqual({m for m in counts.index if counts[m] < days} - late, set())
         self.assertGreaterEqual(counts["refund_rate"], days - 31)
 
-    def test_periods_with_a_gap_are_marked_incomplete(self):
-        for grain, expected in (("week", 1), ("month", 1)):
+    def test_a_small_gap_is_filled_and_marked(self):
+        for grain, period in (("week", "2026-02-16"), ("month", "2026-02-01")):
             table = DATA["tables"][grain]
-            self.assertEqual(table.loc[~table["complete"], "period"].nunique(), expected)
+            rows = table[table["period"] == period]
+            self.assertTrue(rows["complete"].all(), grain)
+            self.assertTrue((rows["filled"] == 1).all(), grain)
+            self.assertEqual(table.loc[table["period"] != period, "filled"].max(), 0, grain)
+
+    def test_filling_scales_totals_and_leaves_rates_alone(self):
+        month = wide("month")
+        days, present = 28, 27
+        rate = wide("month", column="numerator").loc["2026-02-01", "conversion_rate"] / wide("month", column="denominator").loc["2026-02-01", "conversion_rate"]
+        self.assertAlmostEqual(month.loc["2026-02-01", "conversion_rate"], rate)
+        f = {"x": np.array([[2.0]]), "y": np.array([[1.0]])}
+        filled, gap = metrics.fill(f, pd.DataFrame(dict(days=[days], present=[present])), 3)
+        self.assertEqual(list(gap), [1])
+        self.assertAlmostEqual(filled["x"][0, 0], 2.0 * days / present)
+        self.assertAlmostEqual(filled["x"][0, 0] / filled["y"][0, 0], 2.0)
+
+    def test_a_gap_past_the_limit_stays_incomplete(self):
+        f = {"x": np.array([[2.0], [2.0]])}
+        filled, gap = metrics.fill(f, pd.DataFrame(dict(days=[31, 31], present=[27, 31])), 3)
+        self.assertEqual(list(gap), [0, 0])
+        self.assertEqual(filled["x"][0, 0], 2.0)
 
 
 class Unique(unittest.TestCase):
@@ -140,7 +161,7 @@ class Accurate(unittest.TestCase):
 
 
 class Planted(unittest.TestCase):
-    def test_each_planted_anomaly_moved_its_metric(self):
+    def test_each_planted_change_moved_its_metric(self):
         day = wide("day")
 
         def around(metric, date, segment="all", width=28):
@@ -186,15 +207,20 @@ class Definitions(unittest.TestCase):
         ids = [m["id"] for m in defs]
         self.assertEqual(len(ids), len(set(ids)))
         for m in defs:
-            self.assertIn(m["good"], ("up", "down", "none"))
+            self.assertIn(m["ideal_direction"], ("up", "down", "none"))
             for other in [m.get("parent")] + m.get("children", []):
                 self.assertTrue(other is None or other in ids, (m["id"], other))
+
+    def test_every_metric_belongs_to_a_listed_group(self):
+        groups = [g["id"] for g in DATA["groups"]]
+        self.assertEqual(len(groups), len(set(groups)))
+        self.assertEqual({m["tree"] for m in DATA["metrics"]} - set(groups), set())
 
 
 class Scored(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
-        settings = Settings(**yaml.safe_load((Path(store.__file__).parent / "settings.yml").read_text()))
+        settings = settings_from(yaml.safe_load((Path(store.__file__).parent / "settings.yml").read_text()))
         scored = score(DATA["tables"]["day"], DATA["metrics"], "day", DATA["known_events"], settings)
         cls.cards = scored.set_index(["period", "metric_id", "segment"])
         cls.scored = scored
@@ -202,7 +228,7 @@ class Scored(unittest.TestCase):
     def card(self, period, metric, segment="all"):
         return self.cards.loc[(period, metric, segment)]
 
-    def test_abrupt_planted_anomalies_are_flagged_on_day_one(self):
+    def test_abrupt_planted_changes_are_flagged_on_day_one(self):
         self.assertEqual(self.card("2025-03-11", "visitors").status, "Exceeding")
         self.assertEqual(self.card("2025-08-19", "product_view_rate").status, "Needs attention")
         self.assertEqual(self.card("2026-01-21", "add_to_cart_rate").status, "Needs attention")

@@ -2,7 +2,7 @@
   label: "Net revenue"
   description: "Gross revenue minus discounts given and refunds issued in the period."
   unit: money
-  good: up
+  ideal_direction: up
   tree: revenue
   num: net
   op: "-"
@@ -12,7 +12,7 @@
   label: "Gross revenue"
   description: "Total value of orders placed, before discounts and refunds."
   unit: money
-  good: up
+  ideal_direction: up
   tree: revenue
   parent: net_revenue
   num: gross
@@ -22,7 +22,7 @@
   label: "Orders"
   description: "Number of orders placed."
   unit: count
-  good: up
+  ideal_direction: up
   tree: revenue
   parent: gross_revenue
   num: orders
@@ -32,7 +32,7 @@
   label: "Visitors"
   description: "Number of distinct visitors active in the period."
   unit: count
-  good: up
+  ideal_direction: up
   tree: revenue
   parent: orders
   num: visitors
@@ -41,7 +41,7 @@
   label: "Conversion rate"
   description: "Share of visitors who placed at least one order."
   unit: rate
-  good: up
+  ideal_direction: up
   tree: revenue
   parent: orders
   num: buyers
@@ -52,7 +52,7 @@
   label: "Product view rate"
   description: "Share of visitors who viewed at least one product."
   unit: rate
-  good: up
+  ideal_direction: up
   tree: revenue
   parent: conversion_rate
   num: viewers
@@ -61,7 +61,7 @@
   label: "Add-to-cart rate"
   description: "Share of product viewers who added an item to their cart."
   unit: rate
-  good: up
+  ideal_direction: up
   tree: revenue
   parent: conversion_rate
   num: carters
@@ -70,7 +70,7 @@
   label: "Checkout start rate"
   description: "Share of visitors with a cart who started checkout."
   unit: rate
-  good: up
+  ideal_direction: up
   tree: revenue
   parent: conversion_rate
   num: checkouts
@@ -79,7 +79,7 @@
   label: "Checkout completion rate"
   description: "Share of visitors who started checkout and completed a purchase."
   unit: rate
-  good: up
+  ideal_direction: up
   tree: revenue
   parent: conversion_rate
   num: buyers
@@ -90,7 +90,7 @@
   label: "Shipping rate"
   description: "Share of visitors who started checkout and entered shipping details."
   unit: rate
-  good: up
+  ideal_direction: up
   tree: revenue
   parent: checkout_completion_rate
   num: shippers
@@ -99,7 +99,7 @@
   label: "Payment rate"
   description: "Share of visitors who entered shipping details and then entered payment details."
   unit: rate
-  good: up
+  ideal_direction: up
   tree: revenue
   parent: checkout_completion_rate
   num: payers
@@ -108,7 +108,7 @@
   label: "Purchase rate"
   description: "Share of visitors who entered payment details and completed the purchase."
   unit: rate
-  good: up
+  ideal_direction: up
   tree: revenue
   parent: checkout_completion_rate
   num: buyers
@@ -117,7 +117,7 @@
   label: "Orders per buyer"
   description: "Orders placed per visitor who bought."
   unit: ratio
-  good: up
+  ideal_direction: up
   tree: revenue
   parent: orders
   num: orders
@@ -126,7 +126,7 @@
   label: "New-buyer share"
   description: "Share of buyers whose order was their first."
   unit: rate
-  good: none
+  ideal_direction: none
   tree: revenue
   parent: orders
   num: first_time_buyers
@@ -136,7 +136,7 @@
   label: "Average order value"
   description: "Gross revenue per order."
   unit: money
-  good: up
+  ideal_direction: up
   tree: revenue
   parent: gross_revenue
   num: gross
@@ -147,7 +147,7 @@
   label: "Average items per order"
   description: "Units sold per order."
   unit: ratio
-  good: up
+  ideal_direction: up
   tree: revenue
   parent: average_order_value
   num: units
@@ -156,7 +156,7 @@
   label: "Average item price"
   description: "Gross revenue per unit sold."
   unit: money
-  good: up
+  ideal_direction: up
   tree: revenue
   parent: average_order_value
   num: gross
@@ -165,7 +165,7 @@
   label: "Median order value"
   description: "The middle order value: half of orders were larger and half were smaller."
   unit: money
-  good: up
+  ideal_direction: up
   tree: revenue
   parent: average_order_value
   median: order_value
@@ -174,7 +174,7 @@
   label: "Discounts"
   description: "Total discount value given on orders."
   unit: money
-  good: down
+  ideal_direction: down
   tree: revenue
   parent: net_revenue
   num: discount
@@ -182,7 +182,7 @@
   label: "Discount rate"
   description: "Discounts as a share of gross revenue."
   unit: rate
-  good: down
+  ideal_direction: down
   tree: revenue
   parent: discounts
   num: discount
@@ -191,7 +191,7 @@
   label: "Promo code use rate"
   description: "Share of orders placed with a promo code."
   unit: rate
-  good: none
+  ideal_direction: none
   tree: revenue
   parent: discount_rate
   num: promo_orders
@@ -200,7 +200,7 @@
   label: "Average discount per promo order"
   description: "Total discounts divided by the orders that used a promo code."
   unit: money
-  good: none
+  ideal_direction: none
   tree: revenue
   parent: discount_rate
   num: discount
@@ -209,7 +209,7 @@
   label: "Promo code failure rate"
   description: "Share of promo code attempts that were rejected."
   unit: rate
-  good: down
+  ideal_direction: down
   tree: revenue
   parent: discount_rate
   num: promo_fails
@@ -218,7 +218,7 @@
   label: "Refunds issued"
   description: "Refund value issued in the period, whenever the original order was placed."
   unit: money
-  good: down
+  ideal_direction: down
   tree: revenue
   parent: net_revenue
   num: refunds
@@ -227,7 +227,7 @@
   label: "Refund rate (orders 30 days old)"
   description: "Of the orders placed 30 days before this period, the share refunded within 30 days."
   unit: rate
-  good: down
+  ideal_direction: down
   tree: revenue
   parent: refunds
   num: cohort_refunded
@@ -237,7 +237,7 @@
   label: "Revenue per visitor"
   description: "Gross revenue per visitor."
   unit: money
-  good: up
+  ideal_direction: up
   tree: revenue
   num: gross
   den: visitors
@@ -247,14 +247,14 @@
   label: "Pages viewed"
   description: "Total page views."
   unit: count
-  good: up
+  ideal_direction: up
   tree: browsing
   num: pages
 - id: pages_per_session
   label: "Pages viewed per session"
   description: "Page views per session."
   unit: ratio
-  good: up
+  ideal_direction: up
   tree: browsing
   parent: pages_viewed
   num: pages
@@ -263,7 +263,7 @@
   label: "Median pages per session"
   description: "The middle session by page views: half of sessions viewed more pages and half fewer."
   unit: ratio
-  good: up
+  ideal_direction: up
   tree: browsing
   parent: pages_viewed
   median: session_pages
@@ -271,7 +271,7 @@
   label: "Pages viewed per visitor"
   description: "Page views per visitor."
   unit: ratio
-  good: up
+  ideal_direction: up
   tree: browsing
   parent: pages_viewed
   num: pages
@@ -280,7 +280,7 @@
   label: "Median pages per visitor"
   description: "The middle visitor by page views: half of visitors viewed more pages and half fewer."
   unit: ratio
-  good: up
+  ideal_direction: up
   tree: browsing
   parent: pages_viewed
   median: visitor_pages
@@ -288,7 +288,7 @@
   label: "Items viewed per visitor"
   description: "Product views per visitor."
   unit: ratio
-  good: up
+  ideal_direction: up
   tree: browsing
   num: items
   den: visitors
@@ -296,7 +296,7 @@
   label: "Median items viewed per visitor"
   description: "The middle visitor by product views: half of visitors viewed more products and half fewer."
   unit: ratio
-  good: up
+  ideal_direction: up
   tree: browsing
   parent: items_per_visitor
   median: visitor_items
@@ -304,7 +304,7 @@
   label: "Items viewed per visitor who viewed any"
   description: "Product views per visitor who viewed at least one product."
   unit: ratio
-  good: up
+  ideal_direction: up
   tree: browsing
   parent: items_per_visitor
   num: items
@@ -313,7 +313,7 @@
   label: "Sessions per visitor"
   description: "Sessions per visitor."
   unit: ratio
-  good: up
+  ideal_direction: up
   tree: browsing
   num: sessions
   den: visitors
@@ -321,7 +321,7 @@
   label: "Average session length"
   description: "Average time spent per session."
   unit: seconds
-  good: none
+  ideal_direction: none
   tree: browsing
   num: seconds
   den: sessions
@@ -329,7 +329,7 @@
   label: "Median session length"
   description: "The middle session by time spent: half of sessions were longer and half shorter."
   unit: seconds
-  good: none
+  ideal_direction: none
   tree: browsing
   parent: session_length
   median: session_seconds
@@ -337,14 +337,14 @@
   label: "Email landings"
   description: "Number of visitors who arrived from email."
   unit: count
-  good: up
+  ideal_direction: up
   tree: browsing
   num: email_visitors
 - id: email_landing_conversion_rate
   label: "Email landing conversion rate"
   description: "Share of visitors arriving from email who placed an order."
   unit: rate
-  good: up
+  ideal_direction: up
   tree: browsing
   parent: email_landings
   num: email_buyers
@@ -353,7 +353,7 @@
   label: "Bounce rate"
   description: "Share of visitors who viewed a single page and did not search."
   unit: rate
-  good: down
+  ideal_direction: down
   tree: browsing
   num: bounces
   den: visitors
@@ -361,7 +361,7 @@
   label: "Search use rate"
   description: "Share of visitors who used site search."
   unit: rate
-  good: none
+  ideal_direction: none
   tree: browsing
   num: searchers
   den: visitors
@@ -369,7 +369,7 @@
   label: "Search to product view rate"
   description: "Share of visitors who searched and also viewed a product."
   unit: rate
-  good: up
+  ideal_direction: up
   tree: browsing
   parent: search_use_rate
   num: search_viewers
@@ -378,7 +378,7 @@
   label: "Searches with no results"
   description: "Share of searches that returned no results."
   unit: rate
-  good: down
+  ideal_direction: down
   tree: browsing
   parent: search_use_rate
   num: zero_searches
@@ -387,7 +387,7 @@
   label: "Cart removal rate"
   description: "Share of visitors with a cart who removed an item from it."
   unit: rate
-  good: down
+  ideal_direction: down
   tree: browsing
   num: cart_removers
   den: carters
@@ -395,14 +395,14 @@
   label: "Abandoned carts"
   description: "Number of visitors who added to cart and did not buy."
   unit: count
-  good: down
+  ideal_direction: down
   tree: browsing
   num: abandoned_carts
 - id: cart_abandonment_rate
   label: "Cart abandonment rate"
   description: "Share of visitors with a cart who did not buy."
   unit: rate
-  good: down
+  ideal_direction: down
   tree: browsing
   parent: abandoned_carts
   num: abandoned_carts
@@ -411,7 +411,7 @@
   label: "Checkout abandonment rate"
   description: "Share of visitors who started checkout and did not buy."
   unit: rate
-  good: down
+  ideal_direction: down
   tree: browsing
   num: abandoned_checkouts
   den: checkouts
@@ -419,7 +419,7 @@
   label: "New visitor share"
   description: "Share of visitors who were new."
   unit: rate
-  good: none
+  ideal_direction: none
   tree: browsing
   num: new_visitors
   den: visitors
@@ -427,7 +427,7 @@
   label: "Events per visitor"
   description: "Tracked events per visitor."
   unit: ratio
-  good: none
+  ideal_direction: none
   tree: instrument
   num: events
   den: visitors
@@ -435,14 +435,14 @@
   label: "Visitors with no events after session start"
   description: "Number of visitors recorded with no page views. Expected to be zero."
   unit: count
-  good: down
+  ideal_direction: down
   tree: instrument
   num: silent_visitors
 - id: repeated_events
   label: "Repeated events"
   description: "Number of tracked events recorded more than once. Expected to be zero."
   unit: count
-  good: down
+  ideal_direction: down
   tree: instrument
   num: repeated_events
   segments: false
@@ -450,14 +450,14 @@
   label: "Purchases missing an earlier funnel event"
   description: "Number of purchases recorded without one of the earlier funnel events. Expected to be zero."
   unit: count
-  good: down
+  ideal_direction: down
   tree: instrument
   num: broken_purchases
 - id: orders_minus_purchase_events
   label: "Orders table minus purchase events"
   description: "Orders in the order records minus purchase events tracked on the site. Expected to be zero."
   unit: count
-  good: none
+  ideal_direction: none
   tree: instrument
   num: order_event_gap
   segments: false
