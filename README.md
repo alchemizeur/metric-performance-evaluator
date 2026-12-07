@@ -11,10 +11,9 @@ The Metric Performance Evaluator answers it at a glance: daily, weekly and month
 - An optional "Ask the data" panel answers questions from fixed rules, or from an LLM interpreter / assistant you attach.
 - The Metric Performance Evaluator checks both performance and data quality metrics, so a broken tracking tag shows up before anyone chases a drop that isn't real.
 
-The backend data is three simulated businesses, each with planted changes as an answer key, and the Dataset dropdown switches between them:
+The backend data is two simulated businesses, each with planted changes as an answer key, and the Dataset dropdown switches between them:
 
 - **Store:** a home goods retailer with 400 products and 4,000 to 6,000 visitors a day, three years of traffic, orders and refunds, growing about 1.5% a month, with weekly and seasonal rhythms, sales, Black Friday and Christmas, plus twelve kinds of planted changes.
-- **Tiny shop:** the same simulator at about 100 visitors and 3 orders a day, to test how the scoring holds up on small, noisy numbers.
 - **Subscription app:** about 3,000 site visitors a day, a 14-day free trial, then a monthly or annual plan. It has its own metric tree, groups, splits and funnel, and seven planted changes.
 
 On five held-out seeds, every dataset kept quiet periods under 1% beyond ±3 SD in every view:
@@ -22,7 +21,6 @@ On five held-out seeds, every dataset kept quiet periods under 1% beyond ±3 SD 
 | dataset | daily | weekly | monthly | meets the bar |
 |---|---|---|---|---|
 | Store | 0.49% · SD 1.03 | 0.80% · SD 1.07 | 0.11% · SD 0.92 | yes |
-| Tiny shop | 0.67% · SD 1.05 | 0.79% · SD 1.05 | 0.54% · SD 1.03 | yes |
 | Subscription app | 0.41% · SD 1.00 | 0.55% · SD 1.05 | 0.52% · SD 1.08 | yes |
 
 > Results on five seeds that no decision was made on (101 to 105), last 18 months. The bar: under 1% of quiet cards outside ±3 SD, and a quiet-score SD between 0.9 and 1.1.
@@ -38,7 +36,7 @@ The result, therefore, is a _scorecard of scorecards_: an assessment of the holi
 
 - **You have a semantic layer.** Every metric is already defined in one place: its name, description, calculation, direction and how it combines with other metrics. Here that is `metrics.yml`.
   If you don't know what a semantic layer is, I suggest you read: [The missing piece of the modern data stack](https://benn.substack.com/p/metrics-layer) by Benn Stancil. I'll be doing a write-up of my own soon and will link it here.
-- **Enough history.** A metric isn't scored until it has 8 periods behind it (8 same weekdays for the daily view, 8 weeks, or 8 months). Full baselines use six months of history, or up to twelve for the monthly view.
+- **Enough history, and enough volume.** A metric isn't scored until it has 8 periods behind it (8 same weekdays for the daily view, 8 weeks, or 8 months). Full baselines use six months of history, or up to twelve for the monthly view. It also helps to have enough activity each period for everyday noise to stay smaller than the changes worth catching. A metric that's usually 0, or the same small number, has nothing to score against, so it simply reads Steady (more in [Relevance](#closing-remarks)).
 - **The recent past is a fair measure.** "Normal" means the metric's own recent history, not a target or a goal. There were no recent data restructures left unreconciled, like a tracking change or a redefined metric that wasn't backfilled. Planned unusual days, like sales and holidays, go in `known_events.yml`, a small table with each event's name, kind, start date and end date, so they stay out of the baseline and don't skew the days after.
 - **The metrics form a tree whose math adds up.** Children multiply, subtract or sum into their parent. That's what lets the investigate ranking point at the metric doing the driving.
 - **Continuous data monitoring.** Data arrives every period. A small gap is filled rather than thrown away: a week missing up to 1 day, or a month missing up to 3, has its totals scaled up in proportion to the days present and is labeled "estimated" on the page, while rates and averages use only the days present. A missing day in the daily view, or a gap past those limits, shows as "No data" rather than a false drop. The limits are `fill_missing_days` in `settings.yml`.
@@ -159,11 +157,10 @@ The bands also allow for the fact that the center and spread are estimated from 
 - Comparing with last year means last year's unusual periods echo: a change or spike last year can make this year look like it's drifting. The investigation names the echo when it can, but the metric is still marked as drifting, which is the likeliest source of the store's 1.4% of quiet days marked as drifting, since the store plants more changes than the app.
 - Scoring rates on log-odds judges them by relative moves, so a small rate rising a couple of points reads as a smaller event than it would on a straight scale. On the held-out seeds, a refund-rate spike was caught on 2 of 5 instead of 5 of 5.
 - Filling a gap in proportion slightly overstates distinct counts like visitors, because some visitors come back across days. At a 1-day or 3-day limit the effect is small, and the period is labeled as estimated.
-- Metrics that are 0 or the same small number most days, common at low volume, have a spread of exactly 0 around their median, so they read Steady or Changed instead of getting a score. The tiny shop shows this.
 
 ## Initiate and Build
 
-There's no data in the repo. `build.py` generates all three simulated datasets and scores them. The simulation runs from a fixed seed, so every build produces the same data and the same numbers. Tested on Python 3.11.
+There's no data in the repo. `build.py` generates both simulated datasets and scores them. The simulation runs from a fixed seed, so every build produces the same data and the same numbers. Tested on Python 3.11.
 
 ```
 git clone https://github.com/alchemizeur/metric-performance-evaluator.git
@@ -175,7 +172,7 @@ python3 -m http.server 8769
 
 The build takes about a minute and writes everything to `out/`, which stays out of git. Then open `http://127.0.0.1:8769/page/`.
 
-To run the tests, and to reproduce the store's results at the top (add `--dataset tiny_shop` or `--dataset app` for the others):
+To run the tests, and to reproduce the store's results at the top (add `--dataset app` for the app):
 
 ```
 .venv/bin/python -m pytest
@@ -200,7 +197,6 @@ To run the tests, and to reproduce the store's results at the top (add `--datase
 | `datasets/store/known_events.yml` | A table of dates expected to be unusual: each event's name, kind, start and end. |
 | `datasets/store/generate.py` | The seeded simulation and the planted changes. |
 | `datasets/store/facts.py`, `events.py` | Counts per period and segment; the clickstream export. |
-| `datasets/tiny_shop/` | The store's simulator at small volume, with its own semantic layer and settings. |
 | `datasets/app/` | A subscription app: its own simulator, semantic layer, groups and settings. |
 | `build.py`, `scorecard.py` | The two commands. `build.py` builds every dataset; `--dataset <name>` builds one. |
 | `preview/` | A plain chart page of a dataset's raw numbers. |
@@ -209,7 +205,7 @@ To run the tests, and to reproduce the store's results at the top (add `--datase
 
 ## Adding a Dataset
 
-Make `datasets/<name>/` with an `__init__.py` whose `load(seed=None)` returns the same keys as the store's, plus its own `metrics.yml`, `groups.yml` and `settings.yml` (`settings.yml` also names the funnel steps and the dimensions the metric pages split by). There are two examples to copy: `tiny_shop` reuses the store's simulator with different dials, and `app` brings its own. Then run `build.py --dataset <name>`. `tests/test_datasets.py` checks every dataset: its tree adds up, its groups, funnel and dimensions point at real metrics, and its answer key names real metrics. The build adds it to `out/datasets.json`, and it appears in the page's Dataset dropdown. A link can open one directly with `?dataset=<name>`.
+Make `datasets/<name>/` with an `__init__.py` whose `load(seed=None)` returns the same keys as the store's, plus its own `metrics.yml`, `groups.yml` and `settings.yml` (`settings.yml` also names the funnel steps and the dimensions the metric pages split by). There are two examples to copy: `store` and `app`, each with its own simulator. Then run `build.py --dataset <name>`. `tests/test_datasets.py` checks every dataset: its tree adds up, its groups, funnel and dimensions point at real metrics, and its answer key names real metrics. The build adds it to `out/datasets.json`, and it appears in the page's Dataset dropdown. A link can open one directly with `?dataset=<name>`.
 
 ## Attaching an Interpreter / Assistant
 
@@ -230,6 +226,8 @@ With no agent attached, the button falls back to a rule-based investigation: the
 All data is simulated from a fixed seed. Event names follow the public GA4 names. No real customer or company data is used.
 
 ## Closing Remarks
+
+**Relevance.** William Kent's *Data and Reality* makes the case that data is a model of the world, shaped by choices about what to count and how, and never the world itself. This scorecard is one of those models. Its unit of measurement, how far a metric sits from its own normal in standard deviations, is built for ongoing business data rather than controlled tests: it shows where something unusual happened, and an A/B test is still the tool for proving why. It works best on dense metrics, with enough volume each period that everyday noise is smaller than the changes worth catching. In practice, that means mid-sized to large companies tracking many connected metrics. I also ran the store's simulator at a tiny scale, about 100 visitors and 3 orders a day. The scores stayed calibrated, but many cards simply read Steady, because a metric that's 0 most days has no spread to score against, so the weekly and monthly views carried more of the story.
 
 This first version runs on simulated data on purpose: with planted changes, every status can be checked against an answer key. The next proof is real data. Google's GA4 sample of the Google Merchandise Store is free in BigQuery, though at about three months it suits the daily view more than six-month baselines.
 

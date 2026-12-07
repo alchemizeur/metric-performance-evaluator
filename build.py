@@ -30,7 +30,7 @@ def build(name, out=ROOT / "out", full=False):
         for metric, segments in by_metric.items():
             (folder / "segments" / grain / f"{metric}.json").write_text(json.dumps(segments, separators=(",", ":")))
     listing = Path(out) / "datasets.json"
-    known = [d for d in (json.loads(listing.read_text()) if listing.exists() else []) if d["name"] != name]
+    known = [d for d in (json.loads(listing.read_text()) if listing.exists() else []) if d["name"] != name and (Path(__file__).parent / "datasets" / d["name"] / "__init__.py").exists()]
     listing.write_text(json.dumps([*known, dict(name=name, description=data["description"])], indent=1))
     day = data["tables"]["day"]
     print(f"{name}: {day['period'].nunique()} days, {day['metric_id'].nunique()} metrics, "
