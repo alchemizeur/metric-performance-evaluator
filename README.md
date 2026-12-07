@@ -7,6 +7,7 @@ It would be nice if every KPI traced back to a single, direct metric. But most b
 The Metric Performance Evaluator answers it at a glance: daily, weekly and monthly performance for every metric, each scored against its own history.
 
 - Every summary is backed by a deterministic ranking of what to investigate: it walks down the metric tree to the lowest metric that moved, and the same data always gives the same answer.
+- Slow drifts get caught too: a trend check flags metrics moving steadily the wrong way, compared with the same time last year so a normal season doesn't count.
 - An optional "Ask the data" panel answers questions from fixed rules, or from an LLM interpreter / assistant you attach.
 - The Metric Performance Evaluator checks both performance and data quality metrics, so a broken tracking tag shows up before anyone chases a drop that isn't real.
 
@@ -20,9 +21,9 @@ On five held-out seeds, every dataset kept quiet periods under 1% beyond ±3 SD 
 
 | dataset | daily | weekly | monthly | meets the bar |
 |---|---|---|---|---|
-| Store | 0.43% · SD 1.02 | 0.76% · SD 1.07 | 0.22% · SD 0.92 | yes |
-| Tiny shop | 0.71% · SD 1.05 | 0.53% · SD 1.03 | 0.33% · SD 1.01 | yes |
-| Subscription app | 0.39% · SD 1.00 | 0.57% · SD 1.04 | 0.39% · SD 1.08 | yes |
+| Store | 0.49% · SD 1.03 | 0.80% · SD 1.07 | 0.11% · SD 0.92 | yes |
+| Tiny shop | 0.67% · SD 1.05 | 0.79% · SD 1.05 | 0.54% · SD 1.03 | yes |
+| Subscription app | 0.41% · SD 1.00 | 0.55% · SD 1.05 | 0.52% · SD 1.08 | yes |
 
 > Results on five seeds that no decision was made on (101 to 105), last 18 months. The bar: under 1% of quiet cards outside ±3 SD, and a quiet-score SD between 0.9 and 1.1.
 
@@ -55,7 +56,7 @@ The result, therefore, is a _scorecard of scorecards_: an assessment of the holi
 
    > **Why can 94% be Exceeding while 100% is only Healthy?** The percentage counts metrics on track or better. The state asks whether more metrics landed on one side than chance would explain, which is about 3 per side. On Jun 21, 2026, six daily metrics were above expected, so the day reads Exceeding even though three weren't on track. In May, every metric was on track, so there was no cluster on either side and it reads Healthy.
 
-3. **Scan the Metric Cards.** Below the primary cards are all of the dependency metrics, one card each. On a card you can see its status and type icons, its score in SD, its latest value, how far that is from expected, how many periods in a row it has been on that side, and a sparkline of its recent history. Hover a card to see what the metric means and how it's calculated, both read straight from the [semantic layer](#the-semantic-layer).
+3. **Scan the Metric Cards.** Below the primary cards are all of the dependency metrics, one card each. On a card you can see its status and type icons, its score in SD, its latest value, how far that is from expected, how many periods in a row it has been on that side, a drift note when its trend is moving the wrong way, and a sparkline of its recent history drawn against its normal range, so a tiny wiggle stays small. Hover a card to see what the metric means and how it's calculated, both read straight from the [semantic layer](#the-semantic-layer).
 
    Each card is tinted by its status, so a glance shows where things stand. A status is where the metric's score lands against its own expected range, read in the direction that's better for the business.
 
@@ -118,7 +119,7 @@ In this project, each dataset has that one place: the store's is `datasets/store
 | `id`, `label` | The metric's key and display name. | Everything. |
 | `description` | One plain sentence. | The hover definition and the metric page. |
 | `num`, `den` | The counts it is calculated from: `num ÷ den`, or just `num` for a count. `median` instead names a list whose middle value is taken. | The metric tables. |
-| `unit` | money, count, rate, ratio, seconds, or net (a count that can go negative). | Number formatting; money and counts are scored on a log scale. |
+| `unit` | money, count, rate, ratio, seconds, or net (a count that can go negative). | Number formatting; money and counts are scored on a log scale, rates on log-odds. |
 | `ideal_direction` | Which direction is better for the business: up, down or none. | Whether a move counts as optimal or suboptimal. |
 | `tree` | The group it belongs to, from `groups.yml`. | The type filters and card icons. |
 | `parent`, `children`, `op` | Where it sits in the tree, and how its children rebuild it (`*` multiply, `-` subtract). | The breadcrumb, related metrics, the investigate rule, and a test that every tree adds up exactly. |
@@ -134,10 +135,17 @@ Each metric's latest complete period is compared with its own recent history: si
 - **Expected value and spread** come from that history. The default is median and MAD (median absolute deviation: the typical distance from the median, which one extreme day can't drag around), with the trend removed, and for the daily view only the same weekday is compared.
 - **The score** is the distance from expected in standard deviations. Inside ±2 is on track. Between 2 and 3 is approaching optimal or suboptimal. Beyond 3 is exceeding or needs attention. For a metric where lower is better, the sides swap.
 - **One-off spikes** are scored and then left out of later baselines. A move that lasts becomes the new level.
+- **Rates** are scored on log-odds, so their expected values and bands always stay between 0% and 100%. A rate of exactly 0% or 100% on a small day is nudged with the usual small-sample adjustment, (successes + ½) ÷ (tries + 1).
 - **Known events** such as sales are scored but kept out of baselines.
 - **Running totals** (`kind: stock`) are scored on their change from the previous period. A lasting change in growth gets flagged when it happens and then becomes the new normal, instead of flagging for months because the total never returns to the old trend.
 
 Each dataset's `settings.yml` chooses the version of the model its cards use.
+
+**Drift.** A single unusual period is one question; a slow slide is another, and the SD score misses most slow slides because removing the trend treats a steady slide as the expected path. So every metric also gets a drift check: over the last 91 days, 13 weeks or 6 months, a Mann–Kendall trend test and Sen's slope ask whether it is moving steadily one way and by how much. A metric is marked as drifting when the trend is clear (p < 0.01), points the wrong way for its `ideal_direction`, and adds up to at least a 1% change. The check runs on each value compared with the same time last year, so a normal season or steady growth doesn't count. Drifting metrics appear on their cards, in their summaries, and in "Investigate first," lowest in the tree first. The settings are under `drift` in `settings.yml`.
+
+Comparing with last year has one trap: a lasting change a year ago, like a price increase, makes this year look like it's slipping once the change turns a year old. So every drift is also investigated deterministically. The build checks the metric's own trend without the comparison: if this year's own numbers are sliding too, it's a real slide. If they're flat, the drift is against last year only, and the page looks for a sudden jump in last year's stretch and names it ("mostly echoes a +4.8% jump around Sep 10, 2025, now a year old"). A person or an attached agent gets the same facts.
+
+On the held-out seeds, the drift check caught the planted slow slide on 5 of 5 in the daily view for both the store and the app (the SD score alone caught 1 of 5), after a typical 11 days in the store and 27 in the app. Quiet metrics were marked as drifting on 1.4% of days in the store and under 0.1% in the app.
 
 The bands also allow for the fact that the center and spread are estimated from a limited history. Three numbers in `settings.yml` set that allowance (`robust_dof`, `widen_flat`, `widen_trend`), and the defaults make quiet periods score with an SD of about 1 on simulated data. Expect some minor calibration on real data: list your known incidents in `known_events.yml` so they don't count as quiet, run `scorecard.py` on your own history, and check that quiet periods land near SD 1, with under 1% beyond ±3.
 
@@ -147,7 +155,9 @@ The bands also allow for the fact that the center and spread are estimated from 
 - A status means "unusual for this metric", not "bad for the business".
 - Which side counts as better comes from each metric's `ideal_direction` field in the semantic layer: up, down or none. Set it wrong and the metric's statuses flip. A bounce rate marked `ideal_direction: up` would read as Exceeding while it climbs.
 - One low day can be an ordinary low day or the start of a problem. Only the following periods tell which, so each card shows its streak, and the weekly and monthly views show whether a move persists.
-- Slow declines are recognized late or not at all in the daily view: a slow 30-day slide was caught on 1 of 5 held-out seeds in the store and 0 of 5 in the app.
+- The SD score alone recognizes slow declines late or not at all; the drift check is what catches them, and it needs a year of history before it can compare with last year.
+- Comparing with last year means last year's unusual periods echo: a change or spike last year can make this year look like it's drifting. The investigation names the echo when it can, but the metric is still marked as drifting, which is the likeliest source of the store's 1.4% of quiet days marked as drifting, since the store plants more changes than the app.
+- Scoring rates on log-odds judges them by relative moves, so a small rate rising a couple of points reads as a smaller event than it would on a straight scale. On the held-out seeds, a refund-rate spike was caught on 2 of 5 instead of 5 of 5.
 - Filling a gap in proportion slightly overstates distinct counts like visitors, because some visitors come back across days. At a 1-day or 3-day limit the effect is small, and the period is labeled as estimated.
 - Metrics that are 0 or the same small number most days, common at low volume, have a spread of exactly 0 around their median, so they read Steady or Changed instead of getting a score. The tiny shop shows this.
 
@@ -179,6 +189,7 @@ To run the tests, and to reproduce the store's results at the top (add `--datase
 | `page/index.html` | The page. Reads `out/<dataset>/results.json`. |
 | `evaluator/score.py` | The scoring model: baseline, center and spread, trend, spike rule, statuses, streaks. |
 | `evaluator/overview.py` | The overall state for each view. |
+| `evaluator/drift.py` | The drift check: the trend test against last year. |
 | `evaluator/metrics.py` | Turns a dataset's counts into metric tables and checks every tree identity. |
 | `evaluator/scorecard.py` | The backtest against the answer key. |
 | `evaluator/results.py` | Packs the scores into the files the page reads. |
@@ -222,7 +233,7 @@ All data is simulated from a fixed seed. Event names follow the public GA4 names
 
 This first version runs on simulated data on purpose: with planted changes, every status can be checked against an answer key. The next proof is real data. Google's GA4 sample of the Google Merchandise Store is free in BigQuery, though at about three months it suits the daily view more than six-month baselines.
 
-The design is meant to travel. `metrics.yml` holds the same kind of definitions as [dbt](https://www.getdbt.com)'s semantic layer ([MetricFlow](https://docs.getdbt.com/docs/build/about-metricflow)) or [Cube](https://cube.dev), so a team could point this at the layer they already have, and dbt runs fully locally with [DuckDB](https://duckdb.org). From there, I'd like to add more example businesses to the Dataset dropdown, run rules so slow declines are caught sooner, and a daily digest that sends the summary and "investigate first" picks to email or Slack each morning.
+The design is meant to travel. `metrics.yml` holds the same kind of definitions as [dbt](https://www.getdbt.com)'s semantic layer ([MetricFlow](https://docs.getdbt.com/docs/build/about-metricflow)) or [Cube](https://cube.dev), so a team could point this at the layer they already have, and dbt runs fully locally with [DuckDB](https://duckdb.org). From there, I'd like to add more example businesses to the Dataset dropdown, leave last year's unusual periods out of the drift comparison, and a daily digest that sends the summary and "investigate first" picks to email or Slack each morning.
 
 Optionally, rates could get bands that account for each period's sample size, so small segments flag less often. Like the calibration in [Metric Scoring Methodology](#metric-scoring-methodology), that matters more on real data than on the simulation.
 

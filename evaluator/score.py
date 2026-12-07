@@ -11,7 +11,8 @@ FREQ = dict(day="D", week="7D", month="MS")
 MIN_POINTS = 8
 Z_CAP = 40.0
 FORWARD = dict(money=np.log, count=np.log1p)
-BACK = dict(money=np.exp, count=np.expm1)
+BACK = dict(money=np.exp, count=np.expm1, rate=lambda x: 1 / (1 + np.exp(-x)))
+EDGE = 1e-4
 NAMES = dict(
     up=("Needs attention", "Approaching suboptimal", "On track", "Approaching optimal", "Exceeding"),
     down=("Exceeding", "Approaching optimal", "On track", "Approaching suboptimal", "Needs attention"),
@@ -50,11 +51,21 @@ def to_z(t, dof):
     return np.clip(z, -Z_CAP, Z_CAP)
 
 
-def matrix(table, grain):
+def matrix(table, grain, column="value"):
     periods = pd.date_range(table["period"].min(), table["period"].max(), freq=FREQ[grain])
-    wide = table[table["complete"]].pivot(index="period", columns=["metric_id", "segment"], values="value")
+    wide = table[table["complete"]].pivot(index="period", columns=["metric_id", "segment"], values=column)
     wide.index = pd.to_datetime(wide.index)
     return periods, wide.columns, wide.reindex(periods).to_numpy(float)
+
+
+def log_odds(table, grain, raw):
+    if {"numerator", "denominator"} <= set(table.columns):
+        num, den = (matrix(table, grain, c)[2] for c in ("numerator", "denominator"))
+        p = np.where(np.isfinite(den) & (den > 0), (num + 0.5) / (den + 1), raw)
+    else:
+        p = raw
+    p = np.clip(p, EDGE, 1 - EDGE)
+    return np.log(p / (1 - p))
 
 
 def event_names(periods, grain, known):
@@ -137,6 +148,8 @@ def score(table, metrics, grain, known_events=None, settings=Settings()):
         y = raw.copy()
         for name, forward in FORWARD.items():
             y[:, unit == name] = forward(raw[:, unit == name])
+        if (unit == "rate").any():
+            y[:, unit == "rate"] = log_odds(table, grain, raw)[:, unit == "rate"]
         y[~np.isfinite(y)] = np.nan
         before = pd.DataFrame(y).ffill().shift(1).to_numpy()
         before[:, ~stock] = 0.0

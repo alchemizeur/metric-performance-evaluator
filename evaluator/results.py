@@ -4,6 +4,7 @@ import numpy as np
 import pandas as pd
 
 from . import overview
+from .drift import drift
 from .score import NAMES, score, settings_from
 
 STATUSES = ["No data", "Not enough history", "Steady", "Changed"] + sorted({n for names in NAMES.values() for n in names})
@@ -17,6 +18,8 @@ def _numbers(values, digits=5):
 def build(data, settings):
     code = {name: i for i, name in enumerate(STATUSES)}
     grains, parts = {}, {}
+    direction = {m["id"]: m["ideal_direction"] for m in data["metrics"]}
+    plain = {**settings, "drift": {**settings.get("drift", {}), "against_last_year": False}}
     for grain, table in data["tables"].items():
         scored = score(table, data["metrics"], grain, data["known_events"], settings_from(settings))
         periods = list(scored["period"].unique())
@@ -33,7 +36,9 @@ def build(data, settings):
                 entry.update(
                     status=status[:, k].tolist(), points=np.nan_to_num(grid["points"][:, k]).astype(int).tolist(),
                     left_out=np.nan_to_num(grid["left_out"][:, k]).astype(int).tolist(), level=level[:, k].tolist(),
-                    streak=grid["streak"][:, k].astype(int).tolist())
+                    streak=grid["streak"][:, k].astype(int).tolist(),
+                    drift=drift(grid["value"][:, k], direction[metric], grain, settings),
+                    drift_plain=drift(grid["value"][:, k], direction[metric], grain, plain))
                 series[metric] = entry
             else:
                 parts.setdefault(grain, {}).setdefault(metric, {})[segment] = dict(

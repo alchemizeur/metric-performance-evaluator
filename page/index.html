@@ -329,7 +329,8 @@ const trail = m => { const out = []; let p = m; while (p.parent) { p = meta(p.pa
 function spark(id) {
   const s = G().series[id], i = idx(), a = Math.max(0, i - 59), v = s.value.slice(a, i + 1), ok = v.filter(x => x != null);
   if (i < 0 || ok.length < 2) return `<svg class="spark"></svg>`;
-  const lo = Math.min(...ok), hi = Math.max(...ok), y = x => 22 - 20 * (x - lo) / (hi - lo || 1);
+  const band = [...s.lo2.slice(a, i + 1), ...s.hi2.slice(a, i + 1)].filter(x => x != null);
+  const lo = Math.min(...ok, ...band), hi = Math.max(...ok, ...band), y = x => 22 - 20 * (x - lo) / (hi - lo || 1);
   let d = "", pen = false;
   v.forEach((x, k) => { if (x == null) { pen = false; return; } d += (pen ? "L" : "M") + (1 + 88 * k / (v.length - 1)).toFixed(1) + " " + y(x).toFixed(1); pen = true; });
   const last = v[v.length - 1];
@@ -354,6 +355,28 @@ function health(g = grain) {
   const scored = [...SCALE, "Steady", ...OTHER.filter(s => s !== "Changed")].reduce((t, s) => t + counts[s], 0);
   return { state: R.states[o.state[i]], on: counts["On track"] + counts["Steady"] + counts["Approaching optimal"] + counts["Exceeding"], scored };
 }
+const span = g => { const w = ((R.settings.drift || {}).window || {})[g] || { day: 91, week: 13, month: 6 }[g]; return `${w} ${g === "day" ? "days" : g + "s"}`; };
+const drifted = (id, i = idx(), g = grain) => i < 0 ? null : (G(g).series[id].drift || [])[i] ?? null;
+const yoy = () => !!(R.settings.drift || {}).against_last_year;
+const driftNote = (id, short) => { const d = drifted(id); if (d == null) return ""; const n = Math.abs(d * 100).toFixed(1);
+  if (short) return `${d < 0 ? "↘" : "↗"} ${d < 0 ? "−" : "+"}${n}%${yoy() ? " vs last year" : " drift"}`;
+  return yoy() ? `${d < 0 ? "slipping" : "climbing"} ${n}% against last year over the last ${span(grain)}` : `drifting ${d < 0 ? "down" : "up"} ${n}% over the last ${span(grain)}`; };
+function echo(id, i = idx(), g = grain) {
+  const d = drifted(id, i, g);
+  if (d == null || !yoy() || ((G(g).series[id].drift_plain || [])[i] ?? null) != null) return null;
+  const lag = { day: 364, week: 52, month: 12 }[g], w = ((R.settings.drift || {}).window || {})[g] || { day: 91, week: 13, month: 6 }[g], h = Math.max(2, Math.round(w / 6));
+  const v = G(g).series[id].value, med = a => { const x = a.filter(y => y != null && y > 0).sort((p, q) => p - q); return x.length ? x[Math.floor(x.length / 2)] : null; };
+  let best = null;
+  for (let k = i - lag - w + 1; k <= i - lag; k++) {
+    if (k - h < 0) continue;
+    const before = med(v.slice(k - h, k)), after = med(v.slice(k, k + h));
+    if (before == null || after == null) continue;
+    const step = after / before - 1;
+    if (!best || Math.abs(step) > Math.abs(best.step)) best = { step, k };
+  }
+  return best && Math.sign(best.step) === -Math.sign(d) && Math.abs(best.step) >= Math.abs(d) / 3 ? { step: best.step, date: G(g).periods[best.k], share: Math.abs(best.step / d) } : { step: null };
+}
+const echoNote = (id, i, g) => { const e = echo(id, i, g); return !e ? "" : e.step == null ? "against last year only: this year's own numbers are flat" : `${e.share >= 0.6 ? "mostly" : "partly"} echoes a ${e.step > 0 ? "+" : "−"}${Math.abs(e.step * 100).toFixed(1)}% ${e.step > 0 ? "jump" : "drop"} around ${date(e.date, { month: "short", day: "numeric", year: "numeric" })}, now a year old`; };
 function brief(g = grain) {
   const i = idx(g);
   if (i < 0) return "No complete period to summarize yet.";
@@ -364,14 +387,18 @@ function brief(g = grain) {
   const word = (m, up) => (m.unit === "count" || m.unit === "ratio") && !/^(Average|Median)/.test(m.label) ? (up ? "More" : "Fewer") : (up ? "Higher" : "Lower");
   const line = ([m, c]) => { const up = c.value >= c.expected; return `<div><a href="#/m/${m.id}">${word(m, up)} ${m.label[0].toLowerCase() + m.label.slice(1)}</a>, ${up ? "up" : "down"} ${pct(c.value, c.expected).replace(/^[+−]/, "")}</div>`; };
   const [bad] = pick("bad"), [good] = pick("good"), [odd] = pick("odd");
-  const [title, list] = bad.length ? ["Investigate first", bad] : good.length ? ["Ahead of expected", good] : ["Unusual, no target direction", odd];
+  const moving = new Set(R.metrics.filter(m => drifted(m.id, i, g) != null).map(m => m.id));
+  const drifting = R.metrics.filter(m => moving.has(m.id) && !R.metrics.some(x => x.parent === m.id && moving.has(x.id)) && !bad.some(([b]) => b.id === m.id)).map(m => [m, drifted(m.id, i, g)]);
+  const dline = ([m, d]) => { const e = echoNote(m.id, i, g); return `<div><a href="#/m/${m.id}">${m.label}</a>, ${yoy() ? (d < 0 ? "slipping" : "climbing") + " " + Math.abs(d * 100).toFixed(1) + "% against last year" : "drifting " + (d < 0 ? "down" : "up") + " " + Math.abs(d * 100).toFixed(1) + "% over " + span(g)}${e ? ` (${e})` : ""}</div>`; };
+  if (bad.length || drifting.length) return `<h6>Investigate first</h6>${[...bad.map(line), ...drifting.map(dline)].slice(0, 3).join("")}`;
+  const [title, list] = good.length ? ["Ahead of expected", good] : ["Unusual, no target direction", odd];
   return list.length ? `<h6>${title}</h6>${list.slice(0, 3).map(line).join("")}` : `<h6>Nothing to investigate</h6><div>Every scored metric is inside its normal range.</div>`;
 }
 let bot = null;
 function context() {
   const i = idx();
   return { dataset: R.dataset.name, as_of: at, grain, period: i < 0 ? null : G().periods[i], estimated_days: i < 0 ? 0 : (G().filled || [])[i] || 0, ...health(),
-    metrics: R.metrics.map(m => { const c = cell(m.id); return { id: m.id, label: m.label, description: m.description, unit: m.unit, ideal_direction: m.ideal_direction, parent: m.parent || null, value: c.value, expected: c.expected, z: c.z, status: c.status, streak: c.streak }; }) };
+    metrics: R.metrics.map(m => { const c = cell(m.id); return { id: m.id, label: m.label, description: m.description, unit: m.unit, ideal_direction: m.ideal_direction, parent: m.parent || null, value: c.value, expected: c.expected, z: c.z, status: c.status, streak: c.streak, drifting: drifted(m.id) }; }) };
 }
 function reply(q) {
   const t = q.toLowerCase(), i = idx(), h = health();
@@ -501,7 +528,7 @@ function grid() {
       <span class="top"><span>${glyph(c.status)}${tglyph(m.tree)}</span><span class="num">${sd(c.z)}</span></span>
       <span class="label">${m.label}</span>
       <span class="v">${fmt(c.value, m.unit)}</span>
-      <span class="d num">${[pct(c.value, c.expected), streak(c, true)].filter(Boolean).join(" · ")}</span>
+      <span class="d num">${[pct(c.value, c.expected), streak(c, true), driftNote(m.id, true)].filter(Boolean).join(" · ")}</span>
       ${spark(m.id)}</button>`; }).join("") || `<p style="grid-column:1/-1;color:var(--muted)">No metrics match these filters.</p>`;
 }
 
@@ -598,6 +625,7 @@ function summary(m, c, i) {
   if (c.status === "Changed") return [`<b>${m.label}</b> was ${fmt(c.value, m.unit)} for ${when}. Its baseline had been flat at ${fmt(c.expected, m.unit)}, so any movement is reported as a change, with no score.`];
   const up = c.value >= c.expected, side = up ? "above" : "below", within = Math.abs(c.z) <= 2;
   out.push(`<b>${m.label}</b> was <b>${fmt(c.value, m.unit)}</b> for ${when}: ${pct(c.value, c.expected).replace(/^[+−]/, "")} ${side} its expected ${fmt(c.expected, m.unit)}, a score of <b>${sd(c.z)}</b>. ${within ? "That is inside its normal range (±2 SD)." : Math.abs(c.z) <= 3 ? "That is outside its normal range (±2 SD) but inside ±3 SD." : "That is outside ±3 SD, which is rare for this metric."} Status: <b>${c.status}</b>${m.ideal_direction === "none" ? " (this metric has no target direction)" : m.ideal_direction === "down" ? " (lower is better for this metric)" : ""}.`);
+  if (driftNote(m.id)) out.push(echoNote(m.id) ? `Its trend is pointing the wrong way: <b>${driftNote(m.id)}</b>. ${/^against/.test(echoNote(m.id)) ? "It's " + echoNote(m.id) + ", so the question is whether last year's growth should have continued." : "This " + echoNote(m.id) + ", rather than a new slide."}` : `Its trend is pointing the wrong way: <b>${driftNote(m.id)}</b>, a steady drift rather than a one-off move.`);
   if (Math.abs(c.streak) >= 3) out.push(`It has been ${c.streak > 0 ? "above" : "below"} expected for <b>${Math.abs(c.streak)} consecutive ${grain}s</b>, which points to a sustained move more than a one-off.`);
   const d = drivers(m);
   if (d) {
@@ -628,7 +656,7 @@ function definition(m) {
     ["parent", m.parent ? m.parent + (m.beside ? " (shown beside, not in its formula)" : "") : "none (top of its tree)"],
     ["target direction", m.ideal_direction === "up" ? "higher is better" : m.ideal_direction === "down" ? "lower is better" : "none"],
     ["dimensions", m.segments === false ? "none" : Object.values(R.settings.dimensions || {}).join(", ").toLowerCase() || "none"],
-    ["scoring scale", m.unit === "money" || m.unit === "count" ? "logarithmic" : "linear"],
+    ["scoring scale", m.unit === "money" || m.unit === "count" ? "logarithmic" : m.unit === "rate" ? "log-odds, so bands stay between 0% and 100%" : "linear"],
     ...(m.kind === "stock" ? [["scored on", `change from the previous ${grain} (a running total)`]] : []),
     ["baseline", base], ["center and spread", (st.center === "median" ? "median + MAD" : "mean + SD") + (st.detrend ? ", trend removed" : "") + (st.spike_rule ? ", outliers beyond 3 SD excluded" : "")]];
   return `<table class="defn">${rows.map(([k, v]) => `<tr><td>${k}</td><td>${v}</td></tr>`).join("")}</table>`;

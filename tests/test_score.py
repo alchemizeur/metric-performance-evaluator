@@ -71,7 +71,7 @@ class Cards(unittest.TestCase):
     def test_a_flat_baseline_is_steady_then_changed(self):
         values = np.full(120, 3.0)
         values[-1] = 4.0
-        scored = one(values)
+        scored = one(values, unit="ratio")
         self.assertEqual(scored.iloc[-2]["status"], "Steady")
         self.assertEqual(scored.iloc[-1]["status"], "Changed")
         self.assertTrue(np.isnan(scored.iloc[-1]["z"]))
@@ -93,6 +93,23 @@ class Cards(unittest.TestCase):
     def test_bands_bracket_the_expected_value(self):
         last = one(noise(200), unit="money").iloc[-1]
         self.assertTrue(last["lo3"] < last["lo2"] < last["expected"] < last["hi2"] < last["hi3"])
+
+
+class Rates(unittest.TestCase):
+    def test_a_rate_near_100_percent_keeps_its_bands_inside_0_and_100(self):
+        rng = np.random.default_rng(4)
+        den = rng.poisson(6, 300).astype(float) + 1
+        num = rng.binomial(den.astype(int), 0.95).astype(float)
+        frame = table({"m": num / den})
+        frame["numerator"], frame["denominator"] = num, den
+        scored = score(frame, defs("m", unit="rate"), "day")
+        bands = scored[["expected", "lo3", "lo2", "hi2", "hi3"]].dropna().to_numpy()
+        self.assertTrue(len(bands) and ((bands >= 0) & (bands <= 1)).all())
+
+    def test_a_rate_of_exactly_zero_or_one_still_gets_a_finite_score(self):
+        values = np.r_[np.full(150, 0.5), [0.0, 1.0]]
+        values[:150] += np.random.default_rng(5).normal(0, 0.03, 150)
+        self.assertTrue(np.isfinite(one(values)["z"].iloc[-2:]).all())
 
 
 class Stocks(unittest.TestCase):

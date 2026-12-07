@@ -8,6 +8,14 @@ widen_trend: 10.0
 fill_missing_days:
   week: 1
   month: 3
+drift:
+  against_last_year: true
+  alpha: 0.01
+  min_change: 0.01
+  window:
+    day: 91
+    week: 13
+    month: 6
 dimensions:
   channel: Channel
   plan: Plan
